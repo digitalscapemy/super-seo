@@ -103,6 +103,7 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 | `references/research-free.md` | Keywords, clustering, competitors, link prospecting, GSC exports — no paid tools |
 | `references/launch-monitoring.md` | Pre-launch gate, launch day, CI gate, monthly/quarterly routine |
 | `references/admin-integrations.md` | SEO integrations in the SaaS admin: GSC, GA4, Bing, IndexNow, PSI/CrUX, data model, UI, security |
+| `references/yoast-research.md` · `yoast-analysis-spec.md` | Yoast SEO techniques (canonical/robots/sitemap/OG/schema/llms.txt specs, crawl cleanup, cornerstone, AI features) and the exact YoastSEO.js keyphrase/readability thresholds; adoption backlog |
 | `references/reporting.md` | Scorecard weights, report format, `.seo/` project memory rules |
 | `templates/` | `nextjs/` (seo.ts, json-ld.tsx, sitemap.ts, robots.ts, llms.txt route), `jsonld/saas-graph.json`, `robots.txt`, `project.md`, `tracker.example.json`, `github/seo-gate.yml`, `integrations/laravel/`, `integrations/nextjs/` |
 | `hooks/` | Optional JSON-LD validation hook on every edit (`install.ps1 -EnableHook` / `install.sh --enable-hook`) |
