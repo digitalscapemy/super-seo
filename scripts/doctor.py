@@ -25,7 +25,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 AGENTS = ["super-seo-code", "super-seo-technical", "super-seo-geo", "super-seo-content", "super-seo-schema",
           "super-seo-performance", "super-seo-competitors", "super-seo-fixer", "super-seo-analytics",
-          "super-seo-ecommerce", "super-seo-local", "super-seo-launch", "super-seo-media", "super-seo-integrations",
+          "super-seo-ecommerce", "super-seo-local", "super-seo-launch", "super-seo-media", "super-seo-wordpress", "super-seo-integrations",
           "super-seo-authority"]
 
 

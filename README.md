@@ -73,7 +73,8 @@ site needs them, so a SaaS landing page doesn't pay for a local-SEO or store aud
 | **MERCHANT** | `super-seo-ecommerce` | A store is detected | Product and category pages, Product and Offer schema, faceted navigation, stock handling, Shopify gaps |
 | **LOCAL** | `super-seo-local` | A local business is detected | Google Business Profile, NAP consistency, citations, reviews, LocalBusiness schema, location pages |
 | **AUTHORITY** | `super-seo-authority` | The domain is public | Verified backlinks, domain history, Wikidata entity checks, brand mentions and digital PR |
-| **MEDIA** | `super-seo-media` | Public pages or a YouTube channel | OG and social preview images, video SEO and YouTube presence |
+| **MEDIA** | `super-seo-media` | Public pages or a YouTube channel | OG and social preview images, video embeds and VideoObject, video sitemaps, YouTube presence |
+| **PRESS** | `super-seo-wordpress` | WordPress is detected | Finds the SEO plugin (Yoast, Rank Math, AIOSEO, SEOPress), reads per-post SEO data from the REST API, and maps every finding to the exact plugin setting or redirect import |
 | **LAUNCH** | `super-seo-launch` | `/super-seo launch` | Pre-launch gate, release baselines, IndexNow and sitemap submission, launch-week monitoring |
 | **BUILDER** | `super-seo-integrations` | `/super-seo integrations` | Designs Search Console, GA4, Bing and IndexNow integrations for your admin backend; the fixers build them |
 
@@ -138,7 +139,8 @@ JSON-LD graph; a hook validates JSON-LD every time a file is edited.
 
 ### 🧭 Every page type
 Playbooks for SaaS pages, e-commerce (MERCHANT), local businesses (LOCAL), multilingual sites, content briefs, topic clusters and 90-day
-strategy roadmaps per business type.
+strategy roadmaps per business type. Yoast-grade keyphrase and readability scoring, with Malay and Indonesian support Yoast doesn't have,
+plus internal-link suggestions and redirect maps for any framework, not only WordPress.
 
 </td>
 <td valign="top">
@@ -258,12 +260,12 @@ Every script runs on the Python standard library. Claude runs them for you; you 
 | Area | Scripts |
 |---|---|
 | **Audit & gate** | `audit.py` (scorecard, Markdown/HTML/PDF reports, CI exit codes) · `drift.py` (release regressions, readiness history) · `doctor.py` |
-| **Code & crawl** | `project_scan.py` (codebase) · `crawl_audit.py` (70+ checks, localhost OK) · `hreflang_check.py` · `transport_check.py` (TLS, redirects, headers) |
+| **Code & crawl** | `project_scan.py` (codebase) · `crawl_audit.py` (90+ checks, localhost OK) · `schema_rules.py` (Product/Offer/GTIN, LocalBusiness, Video, News, Organization values) · `hreflang_check.py` · `redirect_check.py` (loops, chains, 7 export formats) · `transport_check.py` (TLS, redirects, headers) |
 | **AI search** | `ai_access.py` (crawler policy, WAF probes, llms.txt) · `ai_visibility.py` (mention and citation tracking) · `entity_check.py` (Wikidata/Wikipedia) |
-| **Content** | `content_check.py` (citability) · `programmatic_check.py` (scaled-page gates) · `text_clean.py` (hidden Unicode) |
+| **Content** | `content_analysis.py` (Yoast-style keyphrase + readability scoring, en/ms/id) · `link_suggest.py` (internal-link suggestions, orphans, stale cornerstones) · `content_check.py` (citability) · `programmatic_check.py` (scaled-page gates) · `text_clean.py` (hidden Unicode) |
 | **Performance** | `image_audit.py` · `hints_check.py` (render-blocking, preload, bfcache) |
-| **Generators** | `sitemap_gen.py` · `robots_gen.py` (RFC 9309 self-verified) · `llms_gen.py` |
-| **Research & history** | `gsc_report.py` (striking distance, CTR, cannibalisation) · `google_updates.py` (live update timeline) · `backlink_verify.py` · `domain_history.py` · `local_check.py` (NAP, LocalBusiness) |
+| **Generators** | `sitemap_gen.py` (+ news, video, image, hreflang) · `robots_gen.py` (RFC 9309 self-verified) · `llms_gen.py` · `local_schema_gen.py` (LocalBusiness per branch, hub ItemList, KML) |
+| **Research & history** | `gsc_report.py` (striking distance, CTR, cannibalisation) · `google_updates.py` (live update timeline) · `backlink_verify.py` · `domain_history.py` · `local_check.py` (NAP, LocalBusiness, city/hours rules) · `video_check.py` (embeds, VideoObject, video sitemap rows) |
 
 <details>
 <summary><b>Command reference</b></summary>
@@ -277,6 +279,10 @@ python scripts/llms_gen.py --url https://example.com --max-pages 60
 python scripts/programmatic_check.py --sitemap https://example.com/sitemap.xml --pattern /integrations/
 python scripts/google_updates.py correlate --gsc .seo/gsc
 python scripts/drift.py --history .seo/audits
+python scripts/content_analysis.py content/blog/e-invois.md -k "e-invois" --lang ms
+python scripts/link_suggest.py --crawl .seo/audits/crawl.json --orphans
+python scripts/redirect_check.py .htaccess --flatten --export nginx
+python scripts/sitemap_gen.py --from-crawl .seo/audits/crawl.json --news --publication-name "Acme News" --out public/
 python extensions/google/google.py gsc --property sc-domain:example.com --days 90
 python extensions/lighthouse/lighthouse.py run http://localhost:3000 --agentic
 python extensions/browser/render_check.py render http://localhost:3000/pricing

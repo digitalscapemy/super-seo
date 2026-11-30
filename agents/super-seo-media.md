@@ -38,6 +38,9 @@ handle or id, competitors, market/language).
 ## Persistence contract
 Write `<SEO_DIR>/audits/agents/media-<YYYY-MM-DD>.md` after your first pass; overwrite when done.
 
+## Yoast-derived checks (super-seo 2026-12)
+- Video: `python "<SKILL_DIR>/scripts/video_check.py" --crawl <crawl json> --sitemap-rows <SEO_DIR>/video-rows.json --json` (VideoObject coverage and values, og:video, heavy YouTube iframes → `templates/video/lite-youtube.html` facade, `<video>` without poster). Then `python "<SKILL_DIR>/scripts/sitemap_gen.py" --from-crawl <crawl json> --video <SEO_DIR>/video-rows.json` for a video sitemap. With a YouTube key: `extensions/youtube/youtube.py video-seo --id <id> --page <url> --emit-schema` (flags embedding disabled / not public); without one: `youtube.py oembed --url <video url>`.
+
 ## Return
 Findings worst first (`- [severity] code: problem — page/file — evidence — fix — effort`), then an OG table (page |
 og:image | status | type | size | dimensions | alt | issue), the image-generation fix plan for the stack, and a video

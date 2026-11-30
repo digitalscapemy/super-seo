@@ -14,6 +14,13 @@ Options:
   --out public/                         write sitemap.xml, or sitemap-index.xml + sitemap-N.xml when split
   --legacy-tags                         also emit <changefreq>/<priority> (ignored by Google; off by default)
   --validate <file|url>                 check an existing sitemap / sitemap index instead of generating
+                                        (also checks news:, video:, image: and xhtml:link extensions)
+  --yoast-style                         1,000 URLs per file (Yoast's split size) instead of 50,000
+  --images                              re-fetch each page and add <image:image> entries for its content images
+  --alternates map.csv                  add hreflang <xhtml:link> sets (CSV loc,lang,href; self-reference added)
+  --news                                write news-sitemap.xml: pages published in the last 48 h (max 1,000)
+      --publication-name "Acme News" --news-language ms
+  --video rows.json                     write video-sitemap.xml from video_check.py --sitemap-rows output
 
 Examples:
   python scripts/sitemap_gen.py --from-crawl .seo/audits/crawl-example.com-20250101-120000.json --base https://example.com --out public/
@@ -42,6 +49,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crawl_audit as ca  # noqa: E402
+import sitemap_ext as sx  # noqa: E402
 
 NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 MAX_URLS = 50_000
@@ -136,6 +144,9 @@ def collect_from_crawl(data: dict) -> tuple[list[dict], Counter]:
         if ca.APP_PATH_HINT.match(path):
             excluded["app_path"] += 1
             continue
+        if ca.STORE_PATH_HINT.match(path):
+            excluded["store_path"] += 1
+            continue
         if p.query:
             excluded["query_string"] += 1
             continue
@@ -219,6 +230,38 @@ def apply_lastmod(entries: list[dict], mode: str, ua: str = ca.UA_DEFAULT, delay
 
 
 # --------------------------------------------------------------------------- build
+def fetch_page_details(urls: list[str], delay: float = 0.1, allow_private: bool = False) -> dict:
+    """Re-fetch pages for content images (main/article) and article metadata used by --images / --news."""
+    from content_analysis import Paper, jsonld_nodes
+    out: dict[str, dict] = {}
+    if urls:
+        ca.set_network_mode(urlparse(urls[0]).hostname, allow_private)
+    for u in urls:
+        r = ca.fetch(u, ca.UA_DEFAULT)
+        if r["status"] != 200:
+            continue
+        p = Paper(r["body"], None, u, {})
+        imgs = []
+        for i in p.images:
+            src = (i.get("src") or "").strip()
+            if src and not src.startswith("data:"):
+                imgs.append(urljoin(u, src))
+        published, title = p.meta.get("article:published_time"), None
+        for n in jsonld_nodes(p):
+            t = n.get("@type")
+            t = t if isinstance(t, list) else [t]
+            if any(str(x).endswith(("Article", "BlogPosting", "Report")) for x in t):
+                published = published or n.get("datePublished")
+                title = title or n.get("headline")
+        robots = (p.meta.get("robots", "") + " " + p.meta.get("googlebot", "")).lower()
+        out[u] = {"images": list(dict.fromkeys(imgs)), "published": published, "title": title or p.text_title or p.title,
+                  "language": (p.html_lang or "")[:2], "noindex": "noindex" in robots,
+                  "googlebot_news_noindex": "noindex" in p.meta.get("googlebot-news", "").lower()}
+        if delay:
+            time.sleep(delay)
+    return out
+
+
 def url_block(e: dict, legacy: bool) -> str:
     parts = [f"  <url>\n    <loc>{xml_text(encode_url(e['loc']))}</loc>\n"]
     if e.get("lastmod"):
@@ -227,6 +270,7 @@ def url_block(e: dict, legacy: bool) -> str:
         path = urlparse(e["loc"]).path or "/"
         prio = "1.0" if path == "/" else ("0.8" if path.count("/") <= 1 else "0.6")
         parts.append(f"    <changefreq>weekly</changefreq>\n    <priority>{prio}</priority>\n")
+    parts.append(sx.extra_blocks(e))
     parts.append("  </url>\n")
     return "".join(parts)
 
@@ -238,18 +282,19 @@ URLSET_TAIL = "</urlset>\n"
 def build_parts(entries: list[dict], split: int = MAX_URLS, legacy: bool = False, max_bytes: int = MAX_BYTES) -> list[str]:
     """Split entries into urlset documents honouring both the URL-count and byte-size limits."""
     split = max(1, min(split, MAX_URLS))
-    overhead = len(URLSET_HEAD.encode()) + len(URLSET_TAIL.encode())
+    head = sx.urlset_head(entries)
+    overhead = len(head.encode()) + len(URLSET_TAIL.encode())
     parts, cur, cur_bytes = [], [], overhead
     for e in entries:
         blk = url_block(e, legacy)
         size = len(blk.encode("utf-8"))
         if cur and (len(cur) >= split or cur_bytes + size > max_bytes):
-            parts.append(URLSET_HEAD + "".join(cur) + URLSET_TAIL)
+            parts.append(head + "".join(cur) + URLSET_TAIL)
             cur, cur_bytes = [], overhead
         cur.append(blk)
         cur_bytes += size
     if cur or not parts:
-        parts.append(URLSET_HEAD + "".join(cur) + URLSET_TAIL)
+        parts.append(head + "".join(cur) + URLSET_TAIL)
     return parts
 
 
@@ -342,7 +387,7 @@ def _check_urlset(src: str, loaded: dict, parsed: dict, findings: list) -> list[
         add(findings, "high", "sitemap_too_many_urls", f"{name} has {len(entries)} URLs (> 50,000 per file); use a sitemap index")
     if not entries:
         add(findings, "high", "sitemap_empty", f"{name} lists no URLs")
-    if parsed["ns"] != NS:
+    if parsed["ns"] != NS and not any(x in (parsed["ns"] or "") for x in ("sitemap-news", "sitemap-video")):
         add(findings, "medium", "sitemap_namespace", f"{name} root namespace is '{parsed['ns'] or '-'}', expected {NS}")
     missing_loc = sum(1 for e in entries if not e["loc"])
     if missing_loc:
@@ -414,11 +459,13 @@ def validate(src: str, max_children: int = 25) -> dict:
                 add(findings, "high", "nested_sitemap_index", f"{child} is itself a sitemap index; nested indexes are not allowed")
                 continue
             all_entries += _check_urlset(child, cl, cp, findings)
+            findings += sx.validate_extensions(cl["text"], child)
         if len(children) > max_children:
             add(findings, "info", "children_not_checked", f"only the first {max_children} of {len(children)} child sitemaps were checked (--max-children)")
         host_ref = urlparse(src).hostname if loaded["kind"] == "url" else None
     elif parsed["type"] == "urlset":
         all_entries = _check_urlset(src, loaded, parsed, findings)
+        findings += sx.validate_extensions(loaded["text"], src)
         host_ref = urlparse(src).hostname if loaded["kind"] == "url" else None
     else:
         add(findings, "high", "sitemap_wrong_root", f"{src} root element is <{parsed['type']}>, expected <urlset> or <sitemapindex>")
@@ -511,6 +558,13 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="directory to write the sitemap file(s) into, e.g. public/")
     ap.add_argument("--max-children", type=int, default=25, help="--validate: child sitemaps to check")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--yoast-style", action="store_true", help="split at 1,000 URLs per file (Yoast's size)")
+    ap.add_argument("--images", action="store_true", help="re-fetch pages and add <image:image> entries")
+    ap.add_argument("--alternates", metavar="CSV", help="hreflang map: CSV with loc,lang,href columns")
+    ap.add_argument("--news", action="store_true", help="also write news-sitemap.xml (articles published in the last 48 h)")
+    ap.add_argument("--publication-name", default=None, help="news:publication name (default: the site host)")
+    ap.add_argument("--news-language", default=None, help="news:language (default: page <html lang>)")
+    ap.add_argument("--video", metavar="ROWS_JSON", help="also write video-sitemap.xml from video_check.py --sitemap-rows output")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -546,7 +600,31 @@ def main(argv=None) -> int:
     lm = [e.get("lastmod") for e in entries if e.get("lastmod")]
     if len(lm) >= 10 and Counter(lm).most_common(1)[0][1] / len(lm) > 0.9:
         add(findings, "low", "identical_lastmod", "over 90% of lastmod values are identical; use real content-change dates or omit lastmod")
-    gen = generate(entries, a.split, a.legacy_tags, a.index_base or (a.base.rstrip("/") if a.base else None))
+    extra_files: dict[str, str] = {}
+    if a.alternates:
+        rows = list(csv.DictReader(Path(a.alternates).read_text(encoding="utf-8").splitlines()))
+        findings += sx.apply_alternates(entries, rows)
+    if a.images or a.news:
+        pages_meta = fetch_page_details([e["loc"] for e in entries], a.delay, a.allow_private)
+        if a.images:
+            for e in entries:
+                e["images"] = pages_meta.get(e["loc"], {}).get("images", [])
+        if a.news:
+            items = [{"loc": e["loc"], **pages_meta.get(e["loc"], {})} for e in entries if pages_meta.get(e["loc"], {}).get("published")]
+            host = urlparse(entries[0]["loc"]).hostname if entries else ""
+            xml, nf = sx.news_xml(items, a.publication_name or host, a.news_language or "")
+            findings += nf
+            if xml:
+                extra_files["news-sitemap.xml"] = xml
+    if a.video:
+        vrows = json.loads(Path(a.video).read_text(encoding="utf-8"))
+        vrows = vrows.get("sitemap_rows", vrows) if isinstance(vrows, dict) else vrows
+        xml, vf = sx.video_xml(vrows)
+        findings += vf
+        extra_files["video-sitemap.xml"] = xml
+    split = min(a.split, 1000) if a.yoast_style else a.split
+    gen = generate(entries, split, a.legacy_tags, a.index_base or (a.base.rstrip("/") if a.base else None))
+    gen["files"].update(extra_files)
     written = []
     if a.out:
         out = Path(a.out)

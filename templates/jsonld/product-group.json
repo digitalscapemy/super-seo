@@ -1,0 +1,133 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "WebPage",
+        "ItemPage"
+      ],
+      "@id": "https://[REPLACE-domain]/products/[REPLACE-slug]",
+      "url": "https://[REPLACE-domain]/products/[REPLACE-slug]",
+      "name": "[REPLACE product name]",
+      "isPartOf": {
+        "@id": "https://[REPLACE-domain]/#website"
+      },
+      "potentialAction": {
+        "@type": "BuyAction",
+        "target": "https://[REPLACE-domain]/products/[REPLACE-slug]"
+      },
+      "breadcrumb": {
+        "@id": "https://[REPLACE-domain]/products/[REPLACE-slug]#breadcrumb"
+      }
+    },
+    {
+      "@type": "ProductGroup",
+      "@id": "https://[REPLACE-domain]/products/[REPLACE-slug]#product",
+      "name": "[REPLACE product name]",
+      "mainEntityOfPage": {
+        "@id": "https://[REPLACE-domain]/products/[REPLACE-slug]"
+      },
+      "description": "[REPLACE 20-50 word summary]",
+      "productGroupID": "[REPLACE parent SKU]",
+      "brand": {
+        "@type": "Brand",
+        "name": "[REPLACE brand]"
+      },
+      "image": [
+        "https://[REPLACE-domain]/images/[REPLACE]-1.jpg",
+        "https://[REPLACE-domain]/images/[REPLACE]-2.jpg",
+        "https://[REPLACE-domain]/images/[REPLACE]-3.jpg",
+        "https://[REPLACE-domain]/images/[REPLACE]-4.jpg"
+      ],
+      "variesBy": [
+        "https://schema.org/size",
+        "https://schema.org/color"
+      ],
+      "hasVariant": [
+        {
+          "@type": "Product",
+          "@id": "https://[REPLACE-domain]/products/[REPLACE-slug]#variant-1",
+          "name": "[REPLACE product] - S / Black",
+          "sku": "[REPLACE SKU-S-BLK]",
+          "gtin13": "[REPLACE own GTIN per variant]",
+          "size": "S",
+          "color": "Black",
+          "image": "https://[REPLACE-domain]/images/[REPLACE]-s-black.jpg",
+          "url": "https://[REPLACE-domain]/products/[REPLACE-slug]?size=s&color=black",
+          "offers": {
+            "@type": "Offer",
+            "@id": "https://[REPLACE-domain]/#/schema/offer/[REPLACE-id]-1",
+            "url": "https://[REPLACE-domain]/products/[REPLACE-slug]?size=s&color=black",
+            "priceCurrency": "MYR",
+            "price": "[REPLACE 89.00]",
+            "priceSpecification": [
+              {
+                "@type": "UnitPriceSpecification",
+                "price": "[REPLACE 89.00]",
+                "priceCurrency": "MYR",
+                "validThrough": "[REPLACE 2026-12-31]"
+              },
+              {
+                "@type": "UnitPriceSpecification",
+                "priceType": "https://schema.org/StrikethroughPrice",
+                "price": "[REPLACE 119.00]",
+                "priceCurrency": "MYR"
+              }
+            ],
+            "priceValidUntil": "[REPLACE 2026-12-31, only when a sale ends]",
+            "availability": "https://schema.org/InStock",
+            "itemCondition": "https://schema.org/NewCondition",
+            "seller": {
+              "@id": "https://[REPLACE-domain]/#organization"
+            },
+            "shippingDetails": {
+              "@id": "https://[REPLACE-domain]/#shipping"
+            },
+            "hasMerchantReturnPolicy": {
+              "@id": "https://[REPLACE-domain]/#returns"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@type": "OfferShippingDetails",
+      "@id": "https://[REPLACE-domain]/#shipping",
+      "shippingRate": {
+        "@type": "MonetaryAmount",
+        "value": "[REPLACE 8.00]",
+        "currency": "MYR"
+      },
+      "shippingDestination": {
+        "@type": "DefinedRegion",
+        "addressCountry": "MY"
+      },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 1,
+          "unitCode": "DAY"
+        },
+        "transitTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 1,
+          "maxValue": 4,
+          "unitCode": "DAY"
+        }
+      }
+    },
+    {
+      "@type": "MerchantReturnPolicy",
+      "@id": "https://[REPLACE-domain]/#returns",
+      "applicableCountry": "MY",
+      "returnPolicyCountry": "MY",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "merchantReturnDays": 14,
+      "returnMethod": "https://schema.org/ReturnByMail",
+      "returnFees": "https://schema.org/FreeReturn",
+      "merchantReturnLink": "https://[REPLACE-domain]/returns"
+    }
+  ]
+}

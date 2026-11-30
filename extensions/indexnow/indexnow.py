@@ -7,6 +7,10 @@ Free, stdlib only, Python 3.10+.
   python indexnow.py submit --host example.com https://example.com/a https://example.com/b
   python indexnow.py submit --host example.com --file urls.txt
   python indexnow.py submit --host example.com --from-sitemap https://example.com/sitemap.xml --since 2026-11-01
+  python indexnow.py submit --host example.com --from-drift drift.json --include-home --throttle 120
+      changed / new / removed URLs from `drift.py old.json new.json --json` (Yoast Premium pings on publish,
+      update and unpublish, adds the home page for posts, and waits 120 s per URL; --throttle keeps a state
+      file .seo/indexnow-last.json so repeated runs skip URLs pinged within the window)
 
 The key comes from --key or the INDEXNOW_KEY environment variable (keygen needs neither).
 Only URLs on --host are sent; at most 10,000 per request. Use --dry-run to preview.
@@ -239,6 +243,30 @@ def cmd_submit(a):
                              "message": f"{no_lastmod} sitemap URL(s) have no usable <lastmod> and were skipped by --since"})
     elif since:
         findings.append({"severity": "info", "code": "since_ignored", "message": "--since only filters --from-sitemap URLs"})
+    if getattr(a, "from_drift", None):
+        changes = json.loads(Path(a.from_drift).read_text(encoding="utf-8"))
+        changes = changes.get("changes", changes) if isinstance(changes, dict) else changes
+        for c in changes:
+            u = str(c.get("url") or "")
+            if not u or u.startswith("("):
+                continue
+            urls.append(u if u.startswith("http") else f"https://{clean_host(a.host)}{u if u.startswith('/') else '/' + u}")
+    if getattr(a, "include_home", False) and urls:
+        urls.append(f"https://{clean_host(a.host)}/")
+    throttle = getattr(a, "throttle", 0) or 0
+    state_path = Path(getattr(a, "state", None) or ".seo/indexnow-last.json")
+    state: dict = {}
+    if throttle:
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            state = {}
+        now_ts = datetime.now(timezone.utc).timestamp()
+        recent = [u for u in dict.fromkeys(urls) if now_ts - float(state.get(u, 0)) < throttle]
+        if recent:
+            urls = [u for u in urls if u not in set(recent)]
+            findings.append({"severity": "info", "code": "throttled",
+                             "message": f"Skipped {len(recent)} URL(s) pinged less than {throttle}s ago"})
     urls = list(dict.fromkeys(u.strip() for u in urls if u.strip()))
     off = [u for u in urls if (urlparse(u).hostname or "").lower() != host or urlparse(u).scheme not in ("http", "https")]
     urls = [u for u in urls if u not in set(off)]
@@ -265,6 +293,11 @@ def cmd_submit(a):
             if status in (403, 422, 429, 0):
                 break
     sent = sum(b["urls"] for b in batches if b["status"] in (200, 202))
+    if throttle and sent and not a.dry_run:
+        now_ts = datetime.now(timezone.utc).timestamp()
+        state.update({u: now_ts for u in urls})
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(state, indent=0), encoding="utf-8")
     data = {"command": "submit", "host": host, "endpoint": a.endpoint, "key_location": loc, "dry_run": a.dry_run,
             "urls": urls, "submitted": sent, "batches": batches, "findings": findings}
     md = [f"# IndexNow submit: {host}" + (" (dry run)" if a.dry_run else ""), "", f"- Endpoint: {a.endpoint}",
@@ -294,6 +327,10 @@ def build_parser():
             p.add_argument("--since", help="ISO date/time; only sitemap URLs with lastmod >= this")
             p.add_argument("--endpoint", default=ENDPOINT)
             p.add_argument("--dry-run", action="store_true")
+            p.add_argument("--from-drift", help="drift.py --json output: submit changed, new and removed URLs")
+            p.add_argument("--include-home", action="store_true", help="also submit the home page (Yoast does this for blog posts)")
+            p.add_argument("--throttle", type=int, default=0, help="skip URLs submitted within this many seconds (e.g. 120)")
+            p.add_argument("--state", help="throttle state file (default .seo/indexnow-last.json)")
     return ap
 
 

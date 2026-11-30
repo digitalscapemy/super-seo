@@ -99,3 +99,18 @@ class ContentSignalTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifyBot(unittest.TestCase):
+    def test_reverse_forward(self):
+        import ai_access as aa
+        res = {"reverse": lambda ip: ("crawl-66-249-66-1.googlebot.com.", [], [ip]), "forward": lambda h: ["66.249.66.1"]}
+        r = aa.verify_bot_ip("66.249.66.1", resolver=res)
+        self.assertTrue(r["verified"])
+        self.assertEqual(r["matched_bot"], "googlebot")
+        spoof = {"reverse": lambda ip: ("crawl.googlebot.com.evil.net", [], [ip]), "forward": lambda h: ["1.2.3.4"]}
+        self.assertFalse(aa.verify_bot_ip("1.2.3.4", resolver=spoof)["verified"])
+        fake_ptr = {"reverse": lambda ip: ("msnbot-1.search.msn.com", [], [ip]), "forward": lambda h: ["9.9.9.9"]}
+        r = aa.verify_bot_ip("1.2.3.4", "bingbot", resolver=fake_ptr)
+        self.assertFalse(r["verified"])
+        self.assertIn("spoofed", r["reason"])

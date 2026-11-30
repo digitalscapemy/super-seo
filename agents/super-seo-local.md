@@ -36,6 +36,10 @@ canonical phone, addresses, opening hours, service areas, profile links, market/
 Write `<SEO_DIR>/audits/agents/local-<YYYY-MM-DD>.md` after your first pass; overwrite when done. Proposed citation
 records go in the findings file; the orchestrator writes durable ones to `<SEO_DIR>/project.md`.
 
+## Yoast-derived checks (super-seo 2026-12)
+- local_check.py now recognises the full schema.org LocalBusiness subtree and reports value problems (`local_*`, `hours_*`) and Yoast Local page rules (`local_city_not_in_title`, `local_city_not_in_slug`, `local_address_not_visible`, `local_hours_not_visible`, `local_hub_missing_links`, `local_hub_no_itemlist`, `local_no_parent_org`). Location-page copy: `content_analysis.py <url> -k "<service> <city>" --mode location`.
+- Fix generator: `python "<SKILL_DIR>/scripts/local_schema_gen.py" locations.csv --site <origin> --hub <hub url> --kml --out <SEO_DIR>/local` builds per-location JSON-LD (split hours as two specs, special hours, parentOrganization), the hub ItemList and a KML file; hand the files to super-seo-fixer.
+
 ## Return
 Findings worst first (`- [severity] code: problem — page/file — evidence — fix — effort`), then a NAP table (source |
 name | address | phone | matches canonical?), a location-page table (URL | unique % | map | hours | schema | verdict),

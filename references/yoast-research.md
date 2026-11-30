@@ -60,7 +60,7 @@
 - EXCLUDE: noindex pages, pages with a manual canonical ≠ self, private/password, errors, search, paginated archive views (/page/2/), non-public taxonomies, everything if site discourages indexing. Empty sitemap is allowed. Missing sitemap → normal 404.
 - Index entries: loc + lastmod (= newest lastmod inside). URL entries: loc (canonical), lastmod (archives: last time a member changed), image:image loc per image.
 - 1,000 URLs per file (not 50k) → type-sitemap2.xml…; sitemap1/0 → 301 to unnumbered. XSL stylesheet for humans. X-Robots-Tag noindex,follow on sitemaps.
-- Video sitemap (title, description fallback chain, player_loc, thumbnail_loc, duration, family_friendly, uploader…). News sitemap: only articles published/modified within 48 h; publication name/language, date, title.
+- Video sitemap (title, description fallback chain, player_loc, thumbnail_loc, duration, family_friendly, uploader…). News sitemap: only articles PUBLISHED within 48 h (publish date only — modified date is ignored; verified in wpseo-news 13.2); publication name/language, date, title.
 
 ## OpenGraph spec
 - Always: og:locale (en_US→en fallback), og:type (website on home, profile on author, article elsewhere), og:title, og:url (canonical; series root for paginated), og:site_name.
@@ -117,5 +117,7 @@ Sources: this file (docs + product pages, read 2026-11-30) and `references/yoast
 14. Detect WordPress + Yoast/RankMath in `project_scan.py`/crawl; read Yoast REST `yoast_head_json`, `/wp-json/wp-abilities/v1/abilities?category=yoast-seo` (WP 6.9+) so the fixer agent can update titles/meta/canonical/noindex through Yoast Abilities instead of editing templates.
 15. Internal linking: orphan + cornerstone-inbound-link report ("SEO workouts"), link suggestions by prominent words (needs Premium algorithm — not in the free source).
 
-### Needs Yoast SEO Premium source (user offered the plugin)
-Prominent-words internal linking algorithm, redirect manager rules, word complexity lists, keyphrase distribution and multi-keyphrase/synonym morphology, AI generate prompts/guardrails, Content Planner, bot blocker list.
+### Premium source — now documented in `yoast-addons-premium.md`
+Studied Premium 28.9 + Local/News/Video/WooCommerce/WPML. Recoverable and documented: prominent-words linking, redirect rules, keyphrase distribution, word complexity rules, related keyphrases, text formality, workouts, IndexNow, Org/Person schema, bot blocker. NOT recoverable (server-side / downloaded): morphology + frequency lists, AI prompts, Content Planner.
+
+Original list: Prominent-words internal linking algorithm, redirect manager rules, word complexity lists, keyphrase distribution and multi-keyphrase/synonym morphology, AI generate prompts/guardrails, Content Planner, bot blocker list.

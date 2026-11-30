@@ -10,6 +10,10 @@ Collects hreflang annotations from <link rel="alternate" hreflang="..."> in the 
   - every hreflang URL returns 200 directly, is indexable and equals its own canonical exactly
     (protocol, host, path, trailing slash and query)
   - mixing HTML and sitemap methods (and whether they disagree)
+  - translation canonicalised to another language version (WPML/Yoast rule: canonical stays in its own language)
+  - x-default that is not one of the language versions, partial language coverage inside a cluster
+  - og:locale and JSON-LD inLanguage agree with the page's own hreflang
+  - --extra-sitemaps: sitemaps on other hosts (ccTLD / subdomain per language setups)
 
 Usage:
   python hreflang_check.py https://example.com/ --max-pages 30
@@ -187,7 +191,7 @@ def parse_html(res: dict) -> dict:
     url = res["final_url"]
     info = {"url": res["url"], "final_url": url, "status": res["status"], "error": res.get("error"),
             "redirected": bool(res.get("chain")), "noindex": False, "canonical": None, "lang": None, "html": [],
-            "relative_hrefs": []}
+            "relative_hrefs": [], "og_locale": None, "in_language": []}
     if res["status"] != 200 or "html" not in res.get("headers", {}).get("content-type", "html"):
         return info
     p = PageParser()
@@ -199,6 +203,10 @@ def parse_html(res: dict) -> dict:
     meta_robots = " ".join(filter(None, [p.meta("robots"), p.meta("googlebot")])).lower()
     info["noindex"] = "noindex" in meta_robots or "noindex" in x_robots.lower()
     info["lang"] = p.lang
+    info["og_locale"] = p.meta("og:locale")
+    for raw in p.jsonld_raw:
+        for m in re.finditer(r'"inLanguage"\s*:\s*"([^"]+)"', raw):
+            info["in_language"].append(m.group(1))
     canon = p.link_rel("canonical")
     if canon and canon[0].get("href"):
         info["canonical"] = urljoin(url, canon[0]["href"].strip())
@@ -255,7 +263,7 @@ def parse_sitemap_xml(text: str) -> tuple[dict[str, list[dict]], list[str], list
     return entries, [], problems
 
 
-def read_sitemap_hreflang(sm_url: str, ua: str, fetcher=fetch) -> tuple[dict[str, list[dict]], list[str]]:
+def read_sitemap_hreflang(sm_url: str, ua: str, fetcher=fetch, allow_cross_host: bool = False) -> tuple[dict[str, list[dict]], list[str]]:
     r = fetcher(sm_url, ua, accept="application/xml,text/xml,*/*")
     if r["status"] != 200:
         return {}, [f"{sm_url} returned {r['status'] or r.get('error')}"]
@@ -264,7 +272,7 @@ def read_sitemap_hreflang(sm_url: str, ua: str, fetcher=fetch) -> tuple[dict[str
     parent = (urlparse(sm_url).hostname or "").removeprefix("www.")
     for child in kids[:50]:  # one level of sitemap index only
         ch = (urlparse(child).hostname or "").removeprefix("www.")
-        if ch != parent and not ch.endswith("." + parent):
+        if ch != parent and not ch.endswith("." + parent) and not allow_cross_host:
             problems.append(f"skipped cross-host child sitemap {child}")
             continue
         cr = fetcher(child, ua, accept="application/xml,text/xml,*/*")
@@ -404,7 +412,11 @@ def analyze(pages: dict[str, dict], sitemap: dict[str, list[dict]]) -> dict:
             if tp.get("noindex"):
                 add(issues, "high", "hreflang_target_noindex", "hreflang URL is noindex; only indexable URLs belong in a set", url=href)
             canon = tp.get("canonical")
-            if canon and strict_key(canon) != tk:
+            if canon and strict_key(canon) != tk and strict_key(canon) in targets:
+                add(issues, "high", "hreflang_canonical_cross_language",
+                    f"This language version canonicalises to another version in its own set ({canon}); Google then drops it. "
+                    "Each translation must be its own canonical", url=href, canonical=canon)
+            elif canon and strict_key(canon) != tk:
                 add(issues, "high", "hreflang_target_not_canonical",
                     f"hreflang URL is not its own canonical (canonical: {canon}; differs by {explain_difference(href, canon)})",
                     url=href, canonical=canon)
@@ -448,6 +460,25 @@ def analyze(pages: dict[str, dict], sitemap: dict[str, list[dict]]) -> dict:
             add(issues, "low", "hreflang_no_x_default",
                 "Cluster has no x-default; add one for users whose language/region matches no version (optional but recommended)",
                 url=urls[0], cluster_size=len(members))
+        # x-default should normally be one of the language versions (WPML/Yoast: the default-language URL)
+        lang_hrefs = {strict_key(e["href"]) for m in members for e in sets.get(m, {}).get("entries", [])
+                      if e["hreflang"].lower() != "x-default" and e["href"]}
+        xd = {strict_key(e["href"]) for m in members for e in sets.get(m, {}).get("entries", [])
+              if e["hreflang"].lower() == "x-default" and e["href"]}
+        for x in sorted(xd - lang_hrefs):
+            add(issues, "low", "hreflang_x_default_not_member",
+                "x-default points to a URL that is not one of the language versions; fine for a language-selector page, "
+                "otherwise point it at the default-language version", url=targets.get(x, x))
+        all_codes = {e["hreflang"].lower() for m in members for e in sets.get(m, {}).get("entries", [])}
+        for m in members:
+            if m not in sets:
+                continue
+            mine = {e["hreflang"].lower() for e in sets[m]["entries"]}
+            gap = sorted(all_codes - mine)
+            if gap and len(members) > 2:
+                add(issues, "low", "hreflang_partial_coverage",
+                    f"Set on this page lacks {', '.join(gap)} that other pages in the cluster list; every member should carry the full set",
+                    url=sets[m]["url"])
     clusters.sort(key=lambda c: -c["size"])
     # lang attribute sanity (helps catch 'my' vs 'ms' style mistakes)
     for key, s in sets.items():
@@ -458,12 +489,26 @@ def analyze(pages: dict[str, dict], sitemap: dict[str, list[dict]]) -> dict:
             if all(c.split("-")[0].lower() != pl for c in selfcodes):
                 add(issues, "low", "hreflang_lang_mismatch",
                     f"<html lang=\"{s['lang']}\"> disagrees with this page's own hreflang ({', '.join(selfcodes)})", url=s["url"])
+    for key, s in sets.items():
+        pg = page_of(key) or {}
+        selfcodes = [e["hreflang"] for e in s["entries"] if e["href"] and strict_key(e["href"]) == key
+                     and e["hreflang"].lower() != "x-default"]
+        if not selfcodes:
+            continue
+        lang0 = selfcodes[0].split("-")[0].lower()
+        ogl = pg.get("og_locale")
+        if ogl and ogl.replace("-", "_").split("_")[0].lower() != lang0:
+            add(issues, "low", "hreflang_og_locale_mismatch", f"og:locale {ogl} disagrees with this page's hreflang {selfcodes[0]}", url=s["url"])
+        il = [x for x in pg.get("in_language", []) if x]
+        if il and all(x.split("-")[0].split("_")[0].lower() != lang0 for x in il):
+            add(issues, "low", "hreflang_inlanguage_mismatch", f"JSON-LD inLanguage {il[0]} disagrees with this page's hreflang {selfcodes[0]}",
+                url=s["url"])
     return {"issues": issues, "clusters": clusters, "sets": sets}
 
 
 # --------------------------------------------------------------------------- run
 def run(start: str, max_pages: int = 30, sitemap: str | None = None, ua: str = UA_DEFAULT, delay: float = 0.2,
-        allow_private: bool = False, fetcher=fetch) -> dict:
+        allow_private: bool = False, fetcher=fetch, extra_sitemaps: list[str] | None = None) -> dict:
     sp = urlparse(start)
     if sp.scheme not in ("http", "https"):
         raise SystemExit("start URL must be http(s)")
@@ -483,6 +528,10 @@ def run(start: str, max_pages: int = 30, sitemap: str | None = None, ua: str = U
             e, pr = read_sitemap_hreflang(sm_url, ua, fetcher)
             sm_entries.update(e)
             problems += pr
+    for sm_url in extra_sitemaps or []:  # other hosts (ccTLD / subdomain per language), given explicitly by the user
+        e, pr = read_sitemap_hreflang(sm_url, ua, fetcher, allow_cross_host=True)
+        sm_entries.update(e)
+        problems += pr
 
     queue: list[str] = [start]
     for loc, alts in sm_entries.items():
@@ -555,6 +604,7 @@ def main(argv=None):
     ap.add_argument("--sitemap", nargs="?", const="", default=None,
                     help="also read hreflang from the XML sitemap (no value = robots.txt Sitemap: lines or /sitemap.xml)")
     ap.add_argument("--max-pages", type=int, default=30, help="max pages to fetch (default 30)")
+    ap.add_argument("--extra-sitemaps", default="", help="comma-separated sitemaps on other hosts (per-language domains)")
     ap.add_argument("--ua", default=UA_DEFAULT)
     ap.add_argument("--delay", type=float, default=0.2)
     ap.add_argument("--allow-private", action="store_true", help="allow private/internal addresses for a public-looking start host")
@@ -565,7 +615,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    r = run(a.url, a.max_pages, a.sitemap, a.ua, a.delay, a.allow_private)
+    r = run(a.url, a.max_pages, a.sitemap, a.ua, a.delay, a.allow_private,
+            extra_sitemaps=[x.strip() for x in a.extra_sitemaps.split(",") if x.strip()])
     md = to_markdown(r)
     if not a.no_write:
         out = Path(a.out)

@@ -1,0 +1,79 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://[REPLACE-domain]/[REPLACE-path]",
+      "url": "https://[REPLACE-domain]/[REPLACE-path]",
+      "name": "[REPLACE headline]",
+      "isPartOf": {
+        "@id": "https://[REPLACE-domain]/#website"
+      },
+      "inLanguage": "ms-MY",
+      "primaryImageOfPage": {
+        "@id": "https://[REPLACE-domain]/[REPLACE-path]#primaryimage"
+      },
+      "breadcrumb": {
+        "@id": "https://[REPLACE-domain]/[REPLACE-path]#breadcrumb"
+      }
+    },
+    {
+      "@type": "ReportageNewsArticle",
+      "@id": "https://[REPLACE-domain]/[REPLACE-path]#article",
+      "headline": "[REPLACE headline, max 110 chars]",
+      "isPartOf": {
+        "@id": "https://[REPLACE-domain]/[REPLACE-path]"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://[REPLACE-domain]/[REPLACE-path]"
+      },
+      "datePublished": "[REPLACE 2026-12-01T08:00:00+08:00]",
+      "dateModified": "[REPLACE 2026-12-01T09:30:00+08:00]",
+      "author": [
+        {
+          "@id": "https://[REPLACE-domain]/#/schema/person/[REPLACE-slug]"
+        }
+      ],
+      "publisher": {
+        "@id": "https://[REPLACE-domain]/#organization"
+      },
+      "image": [
+        {
+          "@id": "https://[REPLACE-domain]/[REPLACE-path]#primaryimage"
+        }
+      ],
+      "articleSection": "[REPLACE section]",
+      "copyrightYear": "[REPLACE 2026]",
+      "copyrightHolder": {
+        "@id": "https://[REPLACE-domain]/#organization"
+      },
+      "video": [
+        {
+          "@id": "https://[REPLACE-domain]/[REPLACE-path]#video"
+        }
+      ]
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://[REPLACE-domain]/[REPLACE-path]#primaryimage",
+      "url": "https://[REPLACE-domain]/images/[REPLACE].jpg",
+      "width": 1200,
+      "height": 675
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://[REPLACE-domain]/[REPLACE-path]#video",
+      "name": "[REPLACE video title]",
+      "description": "[REPLACE summary or transcript excerpt, max 2048 chars]",
+      "thumbnailUrl": "https://i.ytimg.com/vi/[REPLACE-ID]/maxresdefault.jpg",
+      "uploadDate": "[REPLACE 2026-12-01T08:00:00+08:00]",
+      "duration": "[REPLACE PT2M30S]",
+      "embedUrl": "https://www.youtube.com/embed/[REPLACE-ID]",
+      "isFamilyFriendly": true,
+      "inLanguage": "ms",
+      "isPartOf": {
+        "@id": "https://[REPLACE-domain]/[REPLACE-path]#article"
+      }
+    }
+  ]
+}

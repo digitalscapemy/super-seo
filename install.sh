@@ -35,6 +35,7 @@ else
     cp -R "$SRC/$item" "$DEST/$item"
   done
   find "$DEST" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+  rm -rf "${DEST:?}/references/yoastseo"   # local research material (third-party plugin source), never installed
   echo "Installed super-seo -> $DEST"
 fi
 

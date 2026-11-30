@@ -38,6 +38,9 @@ currencies, shipping and return policy, catalogue size, how stock is managed).
 ## Persistence contract
 Write `<SEO_DIR>/audits/agents/ecommerce-<YYYY-MM-DD>.md` after your first pass; overwrite when done.
 
+## Yoast-derived checks (super-seo 2026-12)
+- Product pages: `python "<SKILL_DIR>/scripts/content_analysis.py" <product url> -k "<product keyphrase>" --mode product --json` (short description 20-50 words, ≥ 4 images, alt text, SKU/GTIN, lists, text ≥ 200 words) and the crawl codes `og_price_mismatch`, `og_availability_mismatch`, `og_type_not_product`, `offer_*`, `gtin_*`, `variant_*`, `jsonld_duplicate_product`, `store_route_in_sitemap`, `store_route_indexable`.
+
 ## Return
 Findings worst first (`- [severity] code: problem — page/file — evidence — fix — effort`), then a product sample table
 (URL | visible price/stock | markup price/stock | match | variants | issues), a facet table (pattern | indexable? |

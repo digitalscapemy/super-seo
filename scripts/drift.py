@@ -15,6 +15,11 @@ Rules:
             word count dropped > 50%, technical score dropped >= 10
   INFO      schema added, new page, word count changed > 30%
 URLs are matched across hosts by path, so production vs preview compares cleanly.
+
+Redirect proposals (Yoast Premium does this on slug change / delete):
+  python drift.py old.json new.json --redirects redirects.csv
+  A page that was 200 + indexable and is now gone (missing or 404/410) gets a 301 to its successor (a new URL with
+  the same title or H1, or a very similar slug), else a 410. Check the CSV with redirect_check.py, then export it.
 """
 from __future__ import annotations
 
@@ -144,6 +149,37 @@ def render_history(rows: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+def _last_seg(k: str) -> str:
+    return k.split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+
+
+def propose_redirects(a: dict, b: dict) -> list[dict]:
+    """Old URLs that disappeared -> 301 to a matching new URL, else 410."""
+    a = {k: v for k, v in a.items() if k != "__meta__"}
+    b = {k: v for k, v in b.items() if k != "__meta__"}
+    gone = [k for k, pa in a.items() if pa.get("status") == 200 and pa.get("is_indexable", True)
+            and (k not in b or (b[k].get("status") or 0) in (404, 410))]
+    new = {k: pb for k, pb in b.items() if k not in a and pb.get("status") == 200}
+    out = []
+    for k in gone:
+        pa = a[k]
+        title = (pa.get("title") or "").strip().lower()
+        h1 = ((pa.get("h1") or [""])[0] or "").strip().lower()
+        best, why, best_r = None, "", 0.0
+        for nk, pb in new.items():
+            if title and (pb.get("title") or "").strip().lower() == title:
+                best, why = nk, "same title"
+                break
+            if h1 and ((pb.get("h1") or [""])[0] or "").strip().lower() == h1:
+                best, why = nk, "same H1"
+                break
+            r = SequenceMatcher(None, _last_seg(k), _last_seg(nk)).ratio()
+            if r > best_r and r >= 0.75:
+                best, why, best_r = nk, f"similar slug ({r:.2f})", r
+        out.append({"origin": k, "target": best or "", "type": 301 if best else 410, "reason": why or "no successor found"})
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*")
@@ -151,6 +187,7 @@ def main(argv=None):
     ap.add_argument("--fail-on", choices=["critical", "warning"])
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--history", metavar="DIR", help="readiness and severity trend across every audit-*.json summary in DIR")
+    ap.add_argument("--redirects", metavar="CSV", help="write proposed redirects for removed URLs (Origin,Target,Type,Format) to CSV")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -167,6 +204,16 @@ def main(argv=None):
         files = [Path(f) for f in a.files]
     if len(files) != 2:
         ap.error("need exactly two crawl JSON files (old new) or --latest DIR with >= 2 crawls")
+    if a.redirects:
+        import csv
+        props = propose_redirects(load(files[0]), load(files[1]))
+        with open(a.redirects, "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh, quoting=csv.QUOTE_ALL)
+            w.writerow(["Origin", "Target", "Type", "Format"])
+            for r in props:
+                w.writerow([r["origin"], r["target"], r["type"], "plain"])
+        print(f"{len(props)} redirect proposal(s) written to {a.redirects}"
+              + "".join(f"\n- {r['origin']} -> {r['target'] or '(410 gone)'} ({r['reason']})" for r in props), file=sys.stderr)
     changes = compare(load(files[0]), load(files[1]))
     if a.json:
         print(json.dumps(changes, indent=2, ensure_ascii=False))

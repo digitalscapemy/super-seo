@@ -24,7 +24,24 @@ Spine:
    → **Why** (observed evidence, who it affects, plausible benefit, main uncertainty, confidence) → small evidence table.
    A report with twenty "top" findings has failed; the rest go to the backlog table.
 3. **Scorecard** table (category, score or "not measured", key failing checks).
-4. **Backlog**: severity | issue | pages/files | fix | effort.
+4. **Backlog** (task-list style, as Yoast's Task List does): priority | issue | pages/files | fix | est. minutes.
+   Priority = `high` (blocks indexing, rich results or citations, or loses traffic now), `medium` (clear upside, few pages),
+   `low` (polish). Give every row a time estimate so the owner can plan a session, e.g.:
+
+   | Typical task | Priority | Est. |
+   |---|---|---|
+   | Remove noindex / fix robots block on a money page | high | 10 min |
+   | Fix offer price/currency/availability in Product JSON-LD (template) | high | 30 min |
+   | Write missing meta descriptions (per 10 pages) | medium | 30 min |
+   | Add 2+ internal links to an under-linked page (`link_suggest.py --orphans`) | medium | 10 min / page |
+   | Refresh a stale cornerstone (> 6 months, `link_suggest.py --cornerstone-report`) | medium | 60 min |
+   | Organization schema with legal IDs + policy URLs (`templates/jsonld/publisher-organization.json`) | medium | 20 min |
+   | Social share images for pages changed in the last 2 months | medium | 5 min / page |
+   | Flatten redirect chains (`redirect_check.py --flatten --export ...`) | medium | 20 min |
+   | Remove head crawl-waste (shortlink, RSD, oEmbed, generator) | low | 15 min |
+   | Keyphrase/readability fixes per article (`content_analysis.py`) | low–medium | 20 min / article |
+
+   Group child tasks under a parent ("Improve readability: 12 posts") instead of listing each one at the top level.
 5. **What else we checked** (opportunities considered and rejected, one line each with why).
 6. **How this was made**: commands run, date, URLs/paths, crawl coverage (pages crawled vs sitemap, complete or partial),
    tool limits (spoofed-UA probes, no field data, simulated answers), and evidence details.

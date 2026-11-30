@@ -28,6 +28,8 @@ if ($inPlace) {
         Copy-Item -Recurse -Force $from $target
     }
     Get-ChildItem -Recurse -Directory -Filter "__pycache__" $dest | Remove-Item -Recurse -Force -Confirm:$false
+    $research = Join-Path $dest "references\yoastseo"   # local research material (third-party plugin source), never installed
+    if (Test-Path $research) { Remove-Item -Recurse -Force -Confirm:$false $research }
     Write-Host "Installed super-seo -> $dest"
 }
 

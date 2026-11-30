@@ -20,6 +20,9 @@ files you own (do not edit files outside that list), project context (real brand
 4. Verify: run the project's type check / lint / build if available (`npm run build`, `tsc --noEmit`, `php -l`), then
    `python "<SKILL_DIR>/scripts/project_scan.py" "<PROJECT>"` and confirm the targeted findings are gone.
 
+## Yoast-derived checks (super-seo 2026-12)
+- Generators you can use: `python "<SKILL_DIR>/scripts/sitemap_gen.py" --news|--video|--images|--alternates`, `python "<SKILL_DIR>/scripts/redirect_check.py" <map> --flatten --export <csv|apache|htaccess|nginx|netlify|vercel|next>`, `python "<SKILL_DIR>/scripts/local_schema_gen.py"`, JSON-LD templates in `templates/jsonld/`, the YouTube facade `templates/video/lite-youtube.html`. Re-run `content_analysis.py` / `schema_rules.py` on the changed page to verify.
+
 ## Return
 For each fix: done / blocked (why) / partially done, files changed, and the verification command output summary.
 Do not commit; the orchestrator handles version control with the user.

@@ -6,7 +6,8 @@ then set YOUTUBE_API_KEY. Default free quota: 10,000 units/day per project.
 
   python youtube.py mentions --q "acme" [--months 12] [--max 50] [--own-channel UCxxxx] [--competitors "foo,bar"]
   python youtube.py channel --handle @acme          (or --id UCxxxx) [--recent 10]
-  python youtube.py video-seo --id dQw4w9WgXcQ [--brand acme]
+  python youtube.py video-seo --id dQw4w9WgXcQ [--brand acme] [--page https://site/p --emit-schema]
+  python youtube.py oembed --url https://youtu.be/dQw4w9WgXcQ [--page https://site/p]   (no API key; YouTube/Vimeo)
 
 Quota cost per command (printed after each run): mentions = 100 (search.list) + 1 (videos.list);
 channel = 1 (channels.list) + 1 (playlistItems.list) + 1 (videos.list); video-seo = 1 (videos.list).
@@ -325,7 +326,7 @@ def cmd_channel(a):
 
 
 def cmd_video_seo(a):
-    items = call("videos", {"part": "snippet,statistics,contentDetails", "id": a.id}).get("items") or []
+    items = call("videos", {"part": "snippet,statistics,contentDetails,status", "id": a.id}).get("items") or []
     if not items:
         raise ValueError(f"video not found: {a.id}")
     v = items[0]
@@ -360,6 +361,13 @@ def cmd_video_seo(a):
                          "message": "No uploaded captions (contentDetails.caption=false); auto captions are less accurate. Upload a reviewed transcript."})
     if not tags:
         findings.append({"severity": "info", "code": "no_tags", "message": "No tags (minor: YouTube says tags play a small role, mainly for misspellings)."})
+    status = v.get("status") or {}
+    if status.get("embeddable") is False:
+        findings.append({"severity": "high", "code": "not_embeddable",
+                         "message": "Embedding is disabled: pages cannot show this video, and a video sitemap/VideoObject has no player URL."})
+    if status.get("privacyStatus") and status["privacyStatus"] != "public":
+        findings.append({"severity": "medium", "code": "not_public",
+                         "message": f"privacyStatus is '{status['privacyStatus']}'; search cannot index it."})
     if not sn.get("defaultAudioLanguage"):
         findings.append({"severity": "info", "code": "no_audio_language", "message": "Default audio language is not set."})
     md = [f"# YouTube video SEO: {title}", "", f"- {row['url']} · {row['channel']} · {(row['published'] or '')[:10]} · {row['views']:,} views", "",
@@ -367,12 +375,93 @@ def cmd_video_seo(a):
           f"| Links in description | {len(links)} |", f"| Tags | {len(tags)} |", f"| Chapters | {'yes' if ok else 'no'} ({why}) |",
           f"| Uploaded captions | {'yes' if row['captions'] else 'no'} |", f"| Duration | {row['duration_s'] // 60}:{row['duration_s'] % 60:02d} |"]
     md += md_findings(findings)
-    row.pop("description", None)
-    return {"command": "video-seo", "video": row, "checks": checks, "chapters": marks, "links": links,
-            "findings": findings}, "\n".join(md), a.id
+    out = {"command": "video-seo", "video": dict(row, description=None), "checks": checks, "chapters": marks, "links": links,
+           "findings": findings}
+    if getattr(a, "emit_schema", False):
+        vo, srow = video_schema(a.id, title, desc, best_thumbnail(sn.get("thumbnails") or {}), sn.get("publishedAt"),
+                                row["duration_s"], a.page, status.get("embeddable") is not False, marks)
+        out["video_object"], out["sitemap_row"] = vo, srow
+        md.append("\n## VideoObject\n```json\n" + json.dumps(vo, indent=2, ensure_ascii=False) + "\n```")
+    out["video"].pop("description", None)
+    return out, "\n".join(md), a.id
 
 
-COMMANDS = {"mentions": cmd_mentions, "channel": cmd_channel, "video-seo": cmd_video_seo}
+def best_thumbnail(thumbs: dict) -> str | None:
+    """maxres -> standard -> high -> medium -> default (Yoast Video order)."""
+    for k in ("maxres", "standard", "high", "medium", "default"):
+        if (thumbs.get(k) or {}).get("url"):
+            return thumbs[k]["url"]
+    return None
+
+
+def _iso_dur(s: int) -> str | None:
+    if not s:
+        return None
+    h, rem = divmod(int(s), 3600)
+    m, sec = divmod(rem, 60)
+    return "PT" + (f"{h}H" if h else "") + (f"{m}M" if m else "") + (f"{sec}S" if sec or not (h or m) else "")
+
+
+def video_schema(vid: str, title: str, desc: str, thumb: str | None, published: str | None, duration_s: int,
+                 page: str | None, embeddable: bool = True, marks: list | None = None) -> tuple[dict, dict]:
+    vo = {"@context": "https://schema.org", "@type": "VideoObject", "name": title, "description": (desc or title)[:2048],
+          "thumbnailUrl": thumb or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", "uploadDate": published}
+    if page:
+        vo["@id"] = page.split("#")[0] + "#video"
+    if embeddable:
+        vo["embedUrl"] = f"https://www.youtube.com/embed/{vid}"
+    if _iso_dur(duration_s):
+        vo["duration"] = _iso_dur(duration_s)
+    if marks:
+        vo["hasPart"] = [{"@type": "Clip", "name": m.get("title") or f"Part {i + 1}", "startOffset": m.get("seconds", 0),
+                          "url": f"https://www.youtube.com/watch?v={vid}&t={m.get('seconds', 0)}s"} for i, m in enumerate(marks)]
+    vo = {k: v for k, v in vo.items() if v not in (None, "")}
+    row = {"loc": page, "thumbnail_loc": vo["thumbnailUrl"], "title": title, "description": vo.get("description"),
+           "player_loc": vo.get("embedUrl"), "duration": duration_s or None, "publication_date": published}
+    return vo, row
+
+
+def cmd_oembed(a):
+    """Keyless metadata via oEmbed (YouTube / Vimeo). No duration or upload date for YouTube; fill those by hand."""
+    url = a.url
+    if re.search(r"vimeo\.com", url):
+        endpoint = "https://vimeo.com/api/oembed.json?" + urlencode({"url": url})
+    else:
+        endpoint = "https://www.youtube.com/oembed?" + urlencode({"url": url, "format": "json"})
+    req = request.Request(endpoint, headers={"User-Agent": UA})
+    try:
+        with request.urlopen(req, timeout=20) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except error.HTTPError as e:
+        raise YTError(e.code, "oEmbed refused (private, removed or embedding disabled)") from None
+    vid = None
+    m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})", url)
+    if m:
+        vid = m.group(1)
+    title = data.get("title") or ""
+    thumb = data.get("thumbnail_url")
+    if vid:
+        vo, row = video_schema(vid, title, data.get("description") or "", thumb, data.get("upload_date"),
+                               int(data.get("duration") or 0), a.page)
+    else:
+        vo = {"@context": "https://schema.org", "@type": "VideoObject", "name": title, "thumbnailUrl": thumb,
+              "uploadDate": data.get("upload_date"), "description": (data.get("description") or title)[:2048]}
+        mm = re.search(r'src="([^"]+)"', data.get("html") or "")
+        if mm:
+            vo["embedUrl"] = mm.group(1)
+        if data.get("duration"):
+            vo["duration"] = _iso_dur(int(data["duration"]))
+        vo = {k: v for k, v in vo.items() if v not in (None, "")}
+        row = {"loc": a.page, "thumbnail_loc": thumb, "title": title, "description": vo.get("description"),
+               "player_loc": vo.get("embedUrl"), "duration": data.get("duration")}
+    missing = [k for k in ("uploadDate", "duration") if k not in vo]
+    findings = [{"severity": "info", "code": "oembed_incomplete",
+                 "message": f"oEmbed does not return {', '.join(missing)}; add them (YouTube Studio or video-seo with an API key)."}] if missing else []
+    md = [f"# oEmbed: {title}", "", "```json", json.dumps(vo, indent=2, ensure_ascii=False), "```"] + md_findings(findings)
+    return {"command": "oembed", "video_object": vo, "sitemap_row": row, "findings": findings}, "\n".join(md), (vid or "video")
+
+
+COMMANDS = {"mentions": cmd_mentions, "channel": cmd_channel, "video-seo": cmd_video_seo, "oembed": cmd_oembed}
 
 
 def build_parser():
@@ -399,6 +488,11 @@ def build_parser():
     v = sub.add_parser("video-seo", parents=[common], help="one video's on-page checks (1 unit)")
     v.add_argument("--id", required=True)
     v.add_argument("--brand")
+    v.add_argument("--page", help="page URL that embeds the video (for VideoObject @id / sitemap row)")
+    v.add_argument("--emit-schema", action="store_true", help="also output VideoObject JSON-LD and a video-sitemap row")
+    o = sub.add_parser("oembed", parents=[common], help="keyless oEmbed metadata + VideoObject draft (YouTube/Vimeo, 0 units)")
+    o.add_argument("--url", required=True)
+    o.add_argument("--page", help="page URL that embeds the video")
     return ap
 
 

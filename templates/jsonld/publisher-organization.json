@@ -1,0 +1,84 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "NewsMediaOrganization"
+      ],
+      "@id": "https://[REPLACE-domain]/#organization",
+      "name": "[REPLACE Brand]",
+      "legalName": "[REPLACE Brand Sdn. Bhd.]",
+      "url": "https://[REPLACE-domain]/",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://[REPLACE-domain]/#logo",
+        "url": "https://[REPLACE-domain]/logo.png",
+        "width": 512,
+        "height": 512
+      },
+      "description": "[REPLACE one factual sentence, max 2000 characters]",
+      "foundingDate": "[REPLACE YYYY-MM-DD]",
+      "numberOfEmployees": {
+        "@type": "QuantitativeValue",
+        "minValue": 11,
+        "maxValue": 50
+      },
+      "email": "[REPLACE real address]",
+      "telephone": "[REPLACE +60 3-1234 5678]",
+      "vatID": "[REPLACE or remove]",
+      "taxID": "[REPLACE or remove]",
+      "duns": "[REPLACE 9 digits or remove]",
+      "leiCode": "[REPLACE 20 chars or remove]",
+      "naics": "[REPLACE or remove]",
+      "iso6523Code": "[REPLACE or remove]",
+      "publishingPrinciples": "https://[REPLACE-domain]/editorial-policy",
+      "ownershipFundingInfo": "https://[REPLACE-domain]/about/ownership",
+      "actionableFeedbackPolicy": "https://[REPLACE-domain]/feedback",
+      "correctionsPolicy": "https://[REPLACE-domain]/corrections",
+      "ethicsPolicy": "https://[REPLACE-domain]/ethics",
+      "diversityPolicy": "https://[REPLACE-domain]/diversity",
+      "diversityStaffingReport": "https://[REPLACE-domain]/diversity/report",
+      "masthead": "https://[REPLACE-domain]/masthead",
+      "noBylinesPolicy": "https://[REPLACE-domain]/editorial-policy#bylines",
+      "unnamedSourcesPolicy": "https://[REPLACE-domain]/editorial-policy#sources",
+      "verificationFactCheckingPolicy": "https://[REPLACE-domain]/fact-checking",
+      "missionCoveragePrioritiesPolicy": "https://[REPLACE-domain]/mission",
+      "sameAs": [
+        "https://www.linkedin.com/company/[REPLACE]",
+        "https://x.com/[REPLACE]",
+        "https://mastodon.social/@[REPLACE]",
+        "https://www.wikidata.org/wiki/[REPLACE Q-id]"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://[REPLACE-domain]/#/schema/person/[REPLACE-slug]",
+      "name": "[REPLACE Author Name]",
+      "url": "https://[REPLACE-domain]/author/[REPLACE-slug]",
+      "jobTitle": "[REPLACE Senior Editor]",
+      "worksFor": {
+        "@id": "https://[REPLACE-domain]/#organization"
+      },
+      "knowsAbout": [
+        "[REPLACE topic]",
+        "[REPLACE topic]"
+      ],
+      "knowsLanguage": [
+        "ms",
+        "en"
+      ],
+      "award": [
+        "[REPLACE or remove]"
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://[REPLACE-domain]/authors/[REPLACE].jpg"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/in/[REPLACE]",
+        "https://mastodon.social/@[REPLACE]"
+      ]
+    }
+  ]
+}

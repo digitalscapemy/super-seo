@@ -180,6 +180,29 @@ class TestSubmit(Base):
         self.assertEqual(entries, [])
         self.assertTrue(re.search("DOCTYPE", problems[0]))
 
+    def test_from_drift_home_and_throttle(self):
+        with tempfile.TemporaryDirectory() as d:
+            drift = Path(d) / "drift.json"
+            drift.write_text(json.dumps([{"severity": "info", "url": "/new-post", "rule": "new_page"},
+                                         {"severity": "critical", "url": "/gone", "rule": "page_disappeared"},
+                                         {"severity": "warning", "url": "(site)", "rule": "technical_score_drop"}]), encoding="utf-8")
+            state = Path(d) / "state.json"
+            ok = mock.MagicMock()
+            ok.__enter__.return_value.status = 200
+            ok.__enter__.return_value.read.return_value = b""
+            with mock.patch("urllib.request.urlopen", return_value=ok):
+                rc, out, _ = run(["submit", "--host", "ex.com", "--from-drift", str(drift), "--include-home",
+                                  "--throttle", "120", "--state", str(state), "--json", "--no-write"])
+            d1 = json.loads(out)
+            self.assertEqual(d1["urls"], ["https://ex.com/new-post", "https://ex.com/gone", "https://ex.com/"])
+            self.assertTrue(state.is_file())
+            with mock.patch("urllib.request.urlopen", side_effect=AssertionError("throttled: no request expected")):
+                rc, out, _ = run(["submit", "--host", "ex.com", "--from-drift", str(drift), "--throttle", "120",
+                                  "--state", str(state), "--json", "--no-write"])
+            d2 = json.loads(out)
+            self.assertEqual(d2["submitted"], 0)
+            self.assertIn("throttled", [f["code"] for f in d2["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@ The orchestrator (the main Claude session running this skill) coordinates a team
 the skill (`super-seo-*` in the Claude Code agents folder), merges their findings, then implements the fixes.
 
 ## Team
-Seven **core** agents run in every full audit; five **on-call** agents join when their trigger matches; `launch` and
+Seven **core** agents run in every full audit; six **on-call** agents join when their trigger matches; `launch` and
 `integrations` run from their own commands; `fixer` runs in the improvement phase.
 
 | Agent | When | Owns | Main tools |
@@ -12,8 +12,8 @@ Seven **core** agents run in every full audit; five **on-call** agents join when
 | `super-seo-code` | Every full audit | Codebase SEO plumbing, drafted code fixes | project_scan, source reading |
 | `super-seo-technical` | Every full audit | Crawl & index health, redirects, sitemap, hreflang, drift between releases | crawl_audit, hreflang_check, drift, transport_check, google `inspect` |
 | `super-seo-geo` | Every full audit | AI crawler access, WAF, llms.txt, citability, sources AI answers use, AI-answer gaps | ai_access, content_check, ai_visibility, WebSearch |
-| `super-seo-content` | Every full audit | Page inventory, on-page quality, metadata rewrites, internal links | crawl JSON, content_check, saas-pages spec |
-| `super-seo-schema` | Every full audit | JSON-LD validation and ready-to-paste markup | crawl JSON, source, schema templates |
+| `super-seo-content` | Every full audit | Page inventory, on-page quality, metadata rewrites, keyphrase/readability scoring, internal links | crawl JSON, content_check, content_analysis, link_suggest, saas-pages spec |
+| `super-seo-schema` | Every full audit | JSON-LD validation and ready-to-paste markup | crawl JSON, schema_rules, source, schema templates |
 | `super-seo-performance` | Every full audit (needs a URL) | CWV field/lab, Lighthouse, rendering diff, screenshots, content images, agent-UX | google/lighthouse/browser extensions, image_audit |
 | `super-seo-competitors` | Every full audit | Competitors, SERP clusters, page opportunities, link/mention prospect lists | gsc_report, WebSearch |
 | `super-seo-analytics` | On call: an analytics extension is active, GSC exports exist, or the user reports a traffic drop | Organic and AI-referral traffic, landing pages, brand split, drop diagnosis | google `gsc`/`ga4`, posthog/matomo/umami/plausible, gsc_report, google_updates |
@@ -21,6 +21,7 @@ Seven **core** agents run in every full audit; five **on-call** agents join when
 | `super-seo-local` | On call: a local business is detected (customer-facing address, LocalBusiness schema, location pages, service areas) | GBP, NAP, citations, reviews, LocalBusiness schema, location pages | local_check, programmatic_check, WebSearch, local-seo.md |
 | `super-seo-authority` | On call: a public domain exists | Backlinks, unlinked mentions, digital PR, domain history, off-site entity | backlink_verify, bing `links`, entity_check, domain_history, WebSearch |
 | `super-seo-media` | On call: a public URL exists (OG checks) or a YouTube channel is in the project context | OG/social card images, video and YouTube presence | crawl JSON, curl, youtube extension, og-images.md |
+| `super-seo-wordpress` | On call: WordPress detected (generator meta, `/wp-json/` link, `wp-content/` paths, Yoast/Rank Math markers) | Plugin detection, REST `yoast_head_json` data, Abilities API listing, findings mapped to Yoast/Rank Math settings, redirect imports, WooCommerce rules (read-only) | crawl JSON, WebFetch, content_analysis, link_suggest, redirect_check |
 | `super-seo-launch` | `/super-seo launch` | Pre-launch gate, launch-day setup, post-launch baseline and monitoring | audit, project_scan, robots_rfc, transport_check, ai_access, indexnow/google/bing extensions |
 | `super-seo-integrations` | `/super-seo integrations` | Design + drafted code and file plan for super-admin SEO integrations (no edits) | admin-integrations.md, templates/integrations, project_scan |
 | `super-seo-fixer` | Fix phase | Implements approved fixes (one instance per non-overlapping file set) | Edit, build/lint, project_scan |
@@ -43,7 +44,7 @@ general-purpose agents by pasting the matching `agents/super-seo-*.md` body into
 Spawn the 7 core agents **plus every on-call agent whose trigger matches** (see the When column) in **one message**
 so they all run concurrently: `super-seo-code`, `super-seo-technical`, `super-seo-geo`, `super-seo-content`,
 `super-seo-schema`, `super-seo-performance`, `super-seo-competitors`, and as applicable `super-seo-analytics`,
-`super-seo-ecommerce`, `super-seo-local`, `super-seo-authority`, `super-seo-media`. Decide the on-call set from
+`super-seo-ecommerce`, `super-seo-local`, `super-seo-authority`, `super-seo-media`, `super-seo-wordpress`. Decide the on-call set from
 Phase 0 evidence (active extensions, `<SEO_DIR>/gsc/` exports, project scan, baseline crawl schema types, project.md).
 Skip agents that clearly don't apply (performance when there is no URL; authority and media with no public domain;
 local for an online-only business; ecommerce when nothing is sold) and say in the report which were skipped and why.

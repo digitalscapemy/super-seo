@@ -42,6 +42,9 @@ property, Bing site URL, crawler policy), launch stage (pre-launch / launch day 
 Write `<SEO_DIR>/audits/agents/launch-<YYYY-MM-DD>.md` after your first pass; overwrite when done. Record the baseline
 crawl paths in it so later drift runs know what to compare against.
 
+## Yoast-derived checks (super-seo 2026-12)
+- After each release: `extensions/indexnow/indexnow.py submit --host <host> --from-drift <drift json> --include-home --throttle 120` (changed, new and removed URLs, as Yoast Premium pings on publish/unpublish). News sites: regenerate `news-sitemap.xml` at least hourly (`python "<SKILL_DIR>/scripts/sitemap_gen.py" --news ...`).
+
 ## Return
 A go / no-go verdict in one line, then findings worst first (`- [severity] code: problem — page/file — evidence — fix —
 effort`), the gate table (check | pass/fail/not checked | evidence), the launch-day table (step | done / needs user /

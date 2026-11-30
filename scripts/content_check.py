@@ -227,10 +227,17 @@ def main(argv=None):
     ap.add_argument("source", help="URL or local .md/.mdx/.html file")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--allow-private", action="store_true", help="allow private/internal addresses for a non-localhost URL")
+    ap.add_argument("--yoast", metavar="KEYPHRASE", default=None,
+                    help="also run the Yoast-style keyphrase + readability scoring (content_analysis.py) for this keyphrase")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     src = a.source
+    if a.yoast is not None:
+        import content_analysis
+        extra = ["--json"] if a.json else []
+        content_analysis.main([src, "--keyphrase", a.yoast] + extra + (["--allow-private"] if a.allow_private else []))
+        print()
     if re.match(r"https?://", src):
         from urllib.parse import urlparse
         set_network_mode(urlparse(src).hostname, a.allow_private)

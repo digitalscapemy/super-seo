@@ -224,3 +224,30 @@ class Sitemap(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class YoastWpmlRules(unittest.TestCase):
+    def test_canonical_cross_language(self):
+        links = [("en", EN), ("de", DE)]
+        r = hc.run(EN, fetcher=FakeFetcher({EN: page(links, EN), DE: page(links, EN, "de")}), delay=0)
+        self.assertIn("hreflang_canonical_cross_language", codes(r))
+        self.assertNotIn("hreflang_target_not_canonical", [i["code"] for i in r["issues"] if i.get("url") == DE])
+
+    def test_x_default_not_member_and_partial(self):
+        sel = "https://ex.com/"
+        full = [("en", EN), ("de", DE), ("fr", FR), ("x-default", sel)]
+        part = [("en", EN), ("de", DE), ("x-default", sel)]
+        r = hc.run(EN, fetcher=FakeFetcher({EN: page(full, EN), DE: page(full, DE, "de"), FR: page(part, FR, "fr"),
+                                            sel: page([], sel)}), delay=0)
+        c = codes(r)
+        self.assertIn("hreflang_x_default_not_member", c)
+        self.assertIn("hreflang_partial_coverage", c)
+
+    def test_og_locale_and_inlanguage(self):
+        links = [("en", EN), ("de", DE)]
+        de_body = page(links, DE, "de").replace("</head>", '<meta property="og:locale" content="en_US">'
+                                                 '<script type="application/ld+json">{"inLanguage":"en-US"}</script></head>')
+        r = hc.run(EN, fetcher=FakeFetcher({EN: page(links, EN), DE: de_body}), delay=0)
+        c = codes(r)
+        self.assertIn("hreflang_og_locale_mismatch", c)
+        self.assertIn("hreflang_inlanguage_mismatch", c)

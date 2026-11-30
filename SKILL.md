@@ -1,6 +1,6 @@
 ---
 name: super-seo
-description: SEO + GEO (AI search / generative engine optimization) for SaaS and online businesses, code-first and multi-agent. `/super-seo` runs a full audit with a team of specialist agents (code, technical, GEO, content, schema, performance, competitors, plus on-call analytics, e-commerce, local, authority, media, launch and integrations specialists) and then implements the fixes. Audits the codebase AND the running site (localhost production build, preview or live) — metadata, canonicals, sitemap, robots.txt, AI crawler access and WAF blocks, llms.txt, JSON-LD, SSR/CSR rendering with browser diff and screenshots, Core Web Vitals and Lighthouse, images, hreflang, SaaS pages (pricing, features, use cases, vs/alternatives, integrations, docs, changelog), e-commerce and local SEO, content briefs and clusters, citability, AI visibility in ChatGPT/Perplexity/Gemini/AI Overviews/Claude/Copilot, free research, launch checklist, CI gate and drift detection. Free extensions: Google Search Console/GA4/PageSpeed/CrUX, Bing Webmaster, Yandex Webmaster, IndexNow, PostHog, Cloudflare, Matomo, Umami, Plausible, Lighthouse, headless browser, Shopify, YouTube. Also builds SEO integrations into a SaaS super-admin backend. Use whenever the user runs /super-seo or asks about SEO, GEO, AEO, AI search visibility, ranking on Google, being cited by ChatGPT or AI, sitemap/robots/schema/meta tags/OG, site speed for SEO, "audit SEO", "optimize page", "why isn't my site on Google", "how do I show up in ChatGPT", "integrate Search Console into the admin panel", or is building/launching any public page.
+description: SEO + GEO (AI search / generative engine optimization) for SaaS and online businesses, code-first and multi-agent. `/super-seo` runs a full audit with a team of specialist agents (code, technical, GEO, content, schema, performance, competitors, plus on-call analytics, e-commerce, local, authority, media, launch, integrations and WordPress specialists) and then implements the fixes. Audits the codebase AND the running site (localhost production build, preview or live) — metadata, canonicals, sitemap, robots.txt, AI crawler access and WAF blocks, llms.txt, JSON-LD, SSR/CSR rendering with browser diff and screenshots, Core Web Vitals and Lighthouse, images, hreflang, SaaS pages (pricing, features, use cases, vs/alternatives, integrations, docs, changelog), e-commerce and local SEO, content briefs and clusters, Yoast-style keyphrase and readability scoring (English, Malay, Indonesian), internal-link suggestions, redirect maps, news/video/image/hreflang sitemaps, citability, AI visibility in ChatGPT/Perplexity/Gemini/AI Overviews/Claude/Copilot, free research, launch checklist, CI gate and drift detection. Free extensions: Google Search Console/GA4/PageSpeed/CrUX, Bing Webmaster, Yandex Webmaster, IndexNow, PostHog, Cloudflare, Matomo, Umami, Plausible, Lighthouse, headless browser, Shopify, YouTube. Also builds SEO integrations into a SaaS super-admin backend. Use whenever the user runs /super-seo or asks about SEO, GEO, AEO, AI search visibility, ranking on Google, being cited by ChatGPT or AI, sitemap/robots/schema/meta tags/OG, site speed for SEO, "audit SEO", "optimize page", "why isn't my site on Google", "how do I show up in ChatGPT", "integrate Search Console into the admin panel", or is building/launching any public page.
 ---
 
 # super-seo
@@ -35,8 +35,8 @@ When invoked as `/super-seo` (with or without arguments), follow `references/ful
 
 The specialist agents are installed with the skill into the Claude Code agents folder: the core team
 (`super-seo-code`, `-technical`, `-geo`, `-content`, `-schema`, `-performance`, `-competitors`, `-fixer`) and the on-call
-specialists (`super-seo-analytics`, `-ecommerce`, `-local`, `-authority`, `-media` when the site matches; `-launch` for
-`/super-seo launch`; `-integrations` for `/super-seo integrations`). `references/full-audit.md` says when each one runs. If they are missing, use general-purpose
+specialists (`super-seo-analytics`, `-ecommerce`, `-local`, `-authority`, `-media`, `-wordpress` when the site matches; `-launch` for
+`/super-seo launch`; `-integrations` for `/super-seo integrations`; `-wordpress` when the site runs WordPress). `references/full-audit.md` says when each one runs. If they are missing, use general-purpose
 agents with the matching `agents/super-seo-*.md` instructions pasted into the prompt.
 
 ## Scripts (stdlib-only Python 3.10+, Windows/macOS/Linux)
@@ -50,21 +50,27 @@ without a leading slash (`--paths pricing docs`).
 | `project_scan.py` | Static scan: framework, render mode, routes without metadata, missing SEO files, noindex/localhost/preview-URL leaks, client-side JSON-LD, back-button hijack | `project_scan.py . [--json]` |
 | `crawl_audit.py` | Crawler (localhost OK) with 70+ checks: status, redirects, canonical, robots, sitemap, noindex, metadata, OG, JSON-LD, CSR shell, images, hreflang, duplicates, orphans, broken links, WAF blocks | `crawl_audit.py <url> --max-pages 80 --out .seo/audits [--fail-on high]` |
 | `ai_access.py` | robots.txt per AI crawler (search / user / training), spoofed-UA WAF probes, managed robots blocks, Content-Signal, snippet controls, text-without-JS, llms.txt, Markdown negotiation | `ai_access.py <url> [--paths pricing docs] [--no-probe]` |
-| `content_check.py` | Per-section citability signals for a URL or local .md/.mdx/.html | `content_check.py content/blog/post.mdx` |
+| `content_check.py` | Per-section citability signals for a URL or local .md/.mdx/.html (`--yoast KEYPHRASE` adds the scoring below) | `content_check.py content/blog/post.mdx` |
+| `content_analysis.py` | Yoast-parity SEO + readability scoring (Free + Premium rules): keyphrase in intro/title/slug/meta/H2-H3, density with the length factor, distribution, competing links, alt-text family, title pixel width, meta 121-156, sentence/paragraph/subheading length, transition words, passive voice, sentence beginnings; synonyms, word forms, ≤4 related keyphrases; cornerstone, product, taxonomy, video and location modes; **en / ms / id** language packs; formality, prominent words, rewrite candidates | `content_analysis.py <url-or-file> -k "keyphrase" [--lang ms] [--mode product] [--cornerstone]` |
+| `link_suggest.py` | Internal-link suggestions from content similarity (prominent words, tf/df, cosine; cornerstones first), under-linked pages (< 3 inlinks) and who should link to them, cornerstone coverage + stale (> 6 months) | `link_suggest.py --crawl crawl.json` · `--dir content/ --orphans` · `--cornerstone-report` |
+| `redirect_check.py` | Validate redirect maps (loops, chains → direct target, self, duplicates, missing targets, temporary types, API paths, `--check-targets`), `--flatten`, convert between CSV / Apache / .htaccess / nginx / Netlify / Vercel / Next.js | `redirect_check.py .htaccess --flatten --export nginx` |
+| `schema_rules.py` | Value-level JSON-LD rules (used by crawl_audit/local_check/video_check): Offer price/currency/availability/dates, GTIN/ISBN check digits, ProductGroup variants, duplicate graphs, unresolved @id, LocalBusiness address/phone/geo/hours, VideoObject, NewsArticle, Organization IDs, Person | `schema_rules.py <url-or-file>` |
+| `video_check.py` | Video embeds (YouTube, Vimeo, Wistia, Dailymotion, Vidyard, Brightcove, Loom, TikTok, `<video>`) → VideoObject / og:video / heavy-iframe checks, rows for the video sitemap | `video_check.py --crawl crawl.json --sitemap-rows rows.json` |
+| `local_schema_gen.py` | locations.csv/json → LocalBusiness JSON-LD per branch (split hours as two specs, special hours, parentOrganization), hub ItemList, KML | `local_schema_gen.py locations.csv --site https://x.my --hub https://x.my/locations --kml --out .seo/local` |
 | `hreflang_check.py` | hreflang mesh: self/return links, x-default, codes, canonical targets, HTML vs sitemap | `hreflang_check.py <url> [--sitemap]` |
 | `image_audit.py` | Image weight, served format, dimensions, oversizing, alt quality, hero lazy-load / fetchpriority | `image_audit.py <url>` |
 | `ai_visibility.py` | Scores collected AI answers: mention/citation rate, position, gaps, cited sources, trend | `ai_visibility.py checklist|score|trend .seo/ai-visibility[/runs/<date>]` |
 | `gsc_report.py` | Search Console CSV exports → striking distance, low CTR vs the site's own curve, cannibalisation, brand share, question queries | `gsc_report.py .seo/gsc --brand "acme"` |
-| `drift.py` | Compares two crawls → SEO regressions between releases; `--history` = readiness trend across audits | `drift.py --latest .seo/audits --fail-on critical` |
+| `drift.py` | Compares two crawls → SEO regressions between releases; `--history` = readiness trend; `--redirects out.csv` proposes 301/410 for removed URLs | `drift.py --latest .seo/audits --fail-on critical` |
 | `transport_check.py` | TLS certificate, http→https and www consolidation, security headers, cookies, mixed content | `transport_check.py <url>` |
 | `hints_check.py` | Performance hints from HTML: render-blocking scripts, preloads, hero priority, bfcache killers, DOM size | `hints_check.py <url>` |
 | `programmatic_check.py` | Scaled/template page quality: unique-content ratio, boilerplate, near-duplicates, templated metadata | `programmatic_check.py --sitemap <url> --pattern /integrations/` |
-| `sitemap_gen.py` · `robots_gen.py` · `llms_gen.py` | Generate (and validate) sitemap, policy-verified robots.txt / `robots.ts`, llms.txt from crawl or sitemap | `robots_gen.py --domain x.com --training block` |
+| `sitemap_gen.py` · `robots_gen.py` · `llms_gen.py` | Generate (and validate) sitemap — plus `--news` (48 h, ≤ 1,000), `--video`, `--images`, `--alternates` (hreflang xhtml:link) and their validation — policy-verified robots.txt / `robots.ts`, llms.txt from crawl or sitemap | `sitemap_gen.py --from-crawl crawl.json --news --publication-name "Acme" --out public/` |
 | `text_clean.py` | Find/remove hidden Unicode (zero-width, bidi, tag chars) in content files; stock-phrase report | `text_clean.py content/ --check` |
 | `backlink_verify.py` | Check a list of backlinks still exists: status, rel, anchor, noindex/canonical caveats | `backlink_verify.py --input links.csv --target x.com` |
 | `google_updates.py` | Live Google Search update timeline; correlate traffic changes in GSC exports with update windows | `google_updates.py correlate --gsc .seo/gsc` |
 | `entity_check.py` | Wikidata/Wikipedia entity lookup and consistency with the site's `sameAs` | `entity_check.py --name "Acme" --domain acme.com` |
-| `local_check.py` | NAP consistency, LocalBusiness schema completeness, tel links, map embeds, location-page scale | `local_check.py <url>` |
+| `local_check.py` | NAP consistency, LocalBusiness schema (full schema.org subtype list) values and hours, city in title/URL, visible address/hours, hub links + ItemList, parentOrganization, tel links, map embeds | `local_check.py <url>` |
 | `domain_history.py` | Internet Archive history: activity gaps, status mix, past titles, spam-topic history | `domain_history.py example.com` |
 | `extensions.py` · `doctor.py` | Extension status · full environment check (`/super-seo doctor`) | `doctor.py --online` |
 
@@ -76,13 +82,13 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 | `extensions/google` | Search Console (queries, pages, URL Inspection, sitemaps), GA4 organic + AI referrals, PageSpeed, CrUX + history, LCP subparts | OAuth desktop login, service account, or `PSI_API_KEY` |
 | `extensions/bing` | Bing Webmaster query/page stats, inbound link counts, crawl issues, URL submission | `BING_WEBMASTER_API_KEY` |
 | `extensions/yandex` | Yandex Webmaster SQI, indexed/excluded pages, popular queries, diagnostics, sitemaps, recrawl | `YANDEX_WEBMASTER_TOKEN` |
-| `extensions/indexnow` | Key generation, key verification, change submission | `INDEXNOW_KEY` (keygen needs nothing) |
+| `extensions/indexnow` | Key generation, key verification, change submission (`--from-drift`, `--include-home`, `--throttle 120`) | `INDEXNOW_KEY` (keygen needs nothing) |
 | `extensions/posthog` · `matomo` · `umami` · `plausible` | Organic and AI-referral traffic, landing pages | each tool's API key (PostHog also via its MCP) |
 | `extensions/cloudflare` | Bot and AI-crawler traffic and blocks, managed robots detection | `CLOUDFLARE_API_TOKEN` (or the Cloudflare MCP) |
 | `extensions/lighthouse` | Lighthouse (incl. agentic browsing) on any URL incl. localhost, site-wide runs | `npx` |
 | `extensions/browser` | Raw vs rendered HTML diff, desktop/mobile screenshots, agent-UX and mobile checks | an installed Chrome/Edge/Chromium |
 | `extensions/shopify` | Product/collection SEO gaps, redirect chains | `SHOPIFY_STORE` + `SHOPIFY_ADMIN_TOKEN` |
-| `extensions/youtube` | Brand mentions in videos, channel stats, video SEO (chapters, captions) | `YOUTUBE_API_KEY` |
+| `extensions/youtube` | Brand mentions in videos, channel stats, video SEO (chapters, captions, embeddable/privacy), VideoObject + video-sitemap rows (`--emit-schema`), keyless `oembed` | `YOUTUBE_API_KEY` (oembed needs none) |
 
 ## References (read only what the task needs)
 | File | Read when |
@@ -104,8 +110,9 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 | `references/launch-monitoring.md` | Pre-launch gate, launch day, CI gate, monthly/quarterly routine |
 | `references/admin-integrations.md` | SEO integrations in the SaaS admin: GSC, GA4, Bing, IndexNow, PSI/CrUX, data model, UI, security |
 | `references/yoast-research.md` · `yoast-analysis-spec.md` | Yoast SEO techniques (canonical/robots/sitemap/OG/schema/llms.txt specs, crawl cleanup, cornerstone, AI features) and the exact YoastSEO.js keyphrase/readability thresholds; adoption backlog |
+| `references/yoast-addons-premium.md` | Yoast Premium + Local/News/Video/WooCommerce/WPML rules: link-suggestion maths, redirect validation/exports, news/video/hreflang sitemaps, Product/Offer/LocalBusiness/VideoObject/Organization schema, product/video/local assessments, Yoast bugs not to copy |
 | `references/reporting.md` | Scorecard weights, report format, `.seo/` project memory rules |
-| `templates/` | `nextjs/` (seo.ts, json-ld.tsx, sitemap.ts, robots.ts, llms.txt route), `jsonld/saas-graph.json`, `robots.txt`, `project.md`, `tracker.example.json`, `github/seo-gate.yml`, `integrations/laravel/`, `integrations/nextjs/` |
+| `templates/` | `nextjs/` (seo.ts, json-ld.tsx, sitemap.ts, robots.ts, llms.txt route), `jsonld/` (saas-graph, publisher-organization, news-article, product-group), `video/lite-youtube.html`, `robots.txt`, `project.md`, `tracker.example.json`, `github/seo-gate.yml`, `integrations/laravel/`, `integrations/nextjs/` |
 | `hooks/` | Optional JSON-LD validation hook on every edit (`install.ps1 -EnableHook` / `install.sh --enable-hook`) |
 
 ## Step 0 — always
@@ -133,6 +140,9 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
    facts they cover. Find the information gain only this product can add.
 3. Write answer-first, self-contained sections with sourced specifics, tables for comparisons (`geo-ai-search.md` §4).
 4. Implement metadata + schema + OG image in code; run `content_check.py` on the file/URL and fix flagged sections.
+5. Score it: `content_analysis.py <file> -k "<keyphrase>" [--lang ms|id] [--cornerstone]` (Yoast-style lights). Aim for
+   SEO ≥ 71 and readability 90, but never stuff keywords to chase a light; then `link_suggest.py --dir <content>` to add
+   2+ internal links to and from related pages.
 
 **D. GEO / AI visibility** ("show up in ChatGPT", "AI visibility", "why doesn't Perplexity mention us")
 1. Access first: `ai_access.py <live url>` (+ cloudflare extension if active); fix blocks.
@@ -157,7 +167,9 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 
 **I. Verticals** → online store: `ecommerce.md` (+ shopify extension); physical locations or service areas:
 `local-seo.md` + `local_check.py`; multilingual: `hreflang_check.py` + `technical-seo.md` §9; scaled pages:
-`programmatic_check.py`; domain purchase/migration: `domain_history.py`; traffic drop: `google_updates.py correlate`.
+`programmatic_check.py`; domain purchase/migration: `domain_history.py` + `drift.py --redirects` + `redirect_check.py`;
+traffic drop: `google_updates.py correlate`; news publisher: `sitemap_gen.py --news` + NewsArticle template; video:
+`video_check.py` + `sitemap_gen.py --video`; WordPress: `super-seo-wordpress` agent (Yoast / Rank Math settings, REST data).
 
 ## Hard rules
 - Never ship placeholder values, fake ratings/reviews, invented statistics, or contact details you weren't given.

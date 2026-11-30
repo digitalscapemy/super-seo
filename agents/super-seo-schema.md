@@ -23,6 +23,10 @@ You are the **schema** specialist of the super-seo audit team.
 ## Persistence contract
 Write `<SEO_DIR>/audits/agents/schema-<YYYY-MM-DD>.md` after your first pass; overwrite when done.
 
+## Yoast-derived checks (super-seo 2026-12)
+- Value rules: `python "<SKILL_DIR>/scripts/schema_rules.py" <url-or-file> --json` (also run inside crawl_audit): Offer price/currency/availability/ISO dates, GTIN/ISBN check digits and property length, ProductGroup variants (each needs its own GTIN and availability), duplicate Product/BreadcrumbList graphs, unresolved same-page @id, LocalBusiness values, VideoObject, NewsArticle, Organization IDs (foundingDate, numberOfEmployees, LEI, DUNS), Person.worksFor as @id.
+- Templates for fixes: `templates/jsonld/publisher-organization.json`, `news-article.json`, `product-group.json` (Yoast structure without its bugs; see `templates/jsonld/README.md`).
+
 ## Return
 Findings worst first (`- [severity] code: problem — page/file — evidence — fix — effort`), then the ready JSON-LD
 blocks per page type, then open questions about facts you need (e.g. real rating counts, founding date).

@@ -28,6 +28,10 @@ You are the **content** specialist of the super-seo audit team.
 ## Persistence contract
 Write `<SEO_DIR>/audits/agents/content-<YYYY-MM-DD>.md` after your first pass; overwrite when done.
 
+## Yoast-derived checks (super-seo 2026-12)
+- Yoast-style scoring for each key page or article: `python "<SKILL_DIR>/scripts/content_analysis.py" <url-or-file> -k "<keyphrase>" [--synonyms "..."] [--related "a,b"] [--lang ms|id] [--cornerstone] --json`. Report the red lights with the exact rule (density uses 0.7+L/3; meta 121-156 chars; title ≤ 600 px; distribution gap ≤ 30%); list `ai_fix_candidates` as rewrite targets. Lights are heuristics: never recommend stuffing a keyphrase to turn a light green.
+- Internal links: `python "<SKILL_DIR>/scripts/link_suggest.py" --crawl <crawl json> --json` (or `--dir <content folder>`), plus `--orphans` (pages with < 3 inlinks and who should link to them) and `--cornerstone-report` (cornerstones vs the 20 most-linked pages, stale after 6 months). Each suggestion gives a target, score and anchor idea.
+
 ## Return
 Findings worst first (`- [severity] code: problem — page/file — evidence — fix — effort`), the missing-page list with
 target queries, and drafted metadata rewrites as a table (page | current | proposed). No traffic forecasts.

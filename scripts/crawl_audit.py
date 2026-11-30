@@ -35,6 +35,9 @@ from urllib.parse import urljoin, urlparse, urlunparse, urldefrag
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import schema_rules  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from robots_rfc import Robots  # noqa: E402
 
 UA_DEFAULT = "Mozilla/5.0 (compatible; super-seo-audit/1.0; +https://github.com/)"
@@ -61,6 +64,10 @@ REQUIRED_PROPS = {  # minimum useful properties per type (Google rich-result req
 
 # Paths that are almost always the authenticated app, not marketing pages.
 APP_PATH_HINT = re.compile(r"^/(app|dashboard|admin|account|settings|billing|login|signin|sign-in|signup|sign-up|register|auth|logout|api)(/|$)", re.I)
+# Store routes that should never be indexed or listed in a sitemap (WooCommerce / Shopify / generic carts).
+STORE_PATH_HINT = re.compile(r"^/(cart|basket|bag|checkout|checkouts|my-account|account/orders|order-received|wishlist|compare|"
+                             r"orders|thank-you|thankyou)(/|$)", re.I)
+TRACKING_PARAM = re.compile(r"(^|&)(utm_[a-z]+|gclid|fbclid|msclkid|mc_cid|mc_eid|_ga|yclid)=", re.I)
 
 
 # --------------------------------------------------------------------------- fetch
@@ -472,6 +479,12 @@ def audit_page(res: dict, start_host: str) -> dict:
     if noindex:
         sev = "info" if APP_PATH_HINT.match(path) else "critical"
         add(issues, sev, "noindex", f"Page is noindex (meta='{meta_robots or '-'}', header='{x_robots or '-'}')")
+    gnews = (p.meta("googlebot-news") or "").lower()
+    page["googlebot_news_noindex"] = "noindex" in gnews
+    if not noindex and "max-image-preview:large" not in (meta_robots + " " + x_robots.lower()).replace(" ", ""):
+        add(issues, "low", "robots_no_large_image_preview",
+            "No max-image-preview:large in meta robots; large thumbnails in Discover/Search need it (Yoast default: "
+            "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1)")
     if "nosnippet" in meta_robots or "max-snippet:0" in meta_robots.replace(" ", ""):
         add(issues, "high", "nosnippet", "nosnippet / max-snippet:0 blocks Google snippets AND AI Overviews/AI Mode use of this page")
 
@@ -492,6 +505,10 @@ def audit_page(res: dict, start_host: str) -> dict:
         add(issues, "info", "canonicalized_elsewhere", f"Canonical points to {canonical}")
         if urlparse(canonical).netloc and urlparse(canonical).netloc != urlparse(url).netloc:
             add(issues, "medium", "cross_host_canonical", "Canonical points to another host (check www/non-www, staging/prod)")
+    if canonical and noindex and normalize(canonical) != normalize(url):
+        add(issues, "low", "canonical_on_noindex", "noindex page canonicalizes to another URL: mixed signals; drop the canonical on noindex pages")
+    if canonical and TRACKING_PARAM.search(urlparse(canonical).query):
+        add(issues, "medium", "canonical_tracking_params", "Canonical URL contains tracking parameters (utm_/gclid...); canonicalize to the clean URL")
     page["is_indexable"] = not noindex and (not canonical or normalize(canonical) == normalize(url))
 
     # ---- title / description
@@ -566,8 +583,19 @@ def audit_page(res: dict, start_host: str) -> dict:
         add(issues, "low", "no_main_landmark", "No <main> element (helps agents/readers isolate primary content)")
 
     # ---- social / preview (also used by AI chat link previews)
-    og = {k: p.meta(f"og:{k}") for k in ("title", "description", "image", "url", "type")}
-    page["og"] = og
+    og = {k: p.meta(f"og:{k}") for k in ("title", "description", "image", "url", "type", "locale", "video", "video:type",
+                                          "video:url", "availability")}
+    product_og = {k: p.meta(f"product:{k}") for k in ("price:amount", "price:currency", "availability", "retailer_item_id",
+                                                       "condition", "brand")}
+    page["og"] = {k: v for k, v in og.items() if v or k in ("title", "description", "image", "url", "type")}
+    if any(product_og.values()):
+        page["og_product"] = {k: v for k, v in product_og.items() if v}
+    if og["locale"] and not re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}", og["locale"]):
+        add(issues, "low", "og_locale_format", f"og:locale '{og['locale']}' should look like en_US / ms_MY (underscore, region)")
+    if p.lang and og["locale"] and og["locale"][:2].lower() != p.lang[:2].lower():
+        add(issues, "low", "og_locale_mismatch", f"og:locale {og['locale']} does not match <html lang={p.lang}>")
+    if (og["video"] or og["video:url"]) and not og["video:type"]:
+        add(issues, "low", "og_video_no_type", "og:video without og:video:type (text/html for a player, video/mp4 for a file)")
     missing_og = [k for k in ("title", "description", "image") if not og[k]]
     if missing_og:
         add(issues, "medium", "missing_og", f"Missing Open Graph: {', '.join('og:' + m for m in missing_og)}")
@@ -597,6 +625,46 @@ def audit_page(res: dict, start_host: str) -> dict:
         except json.JSONDecodeError as e:
             ld_errors += 1
             add(issues, "high", "jsonld_invalid", f"JSON-LD block does not parse: {e.msg} (line {e.lineno})")
+    blocks = []
+    for raw in p.jsonld_raw:
+        try:
+            blocks.append(json.loads(raw))
+        except json.JSONDecodeError:
+            pass
+    for f in schema_rules.check_graph(blocks, url):
+        add(issues, f["severity"] if f["severity"] in SEVERITY_ORDER else "low", f["code"], f["message"])
+    all_nodes = [n for b in blocks for n in schema_rules.nodes(b)]
+    offers = [o for n in all_nodes if "Product" in schema_rules.types_of(n)
+              for o in schema_rules.as_list(n.get("offers")) if isinstance(o, dict)]
+    if offers and product_og.get("price:amount"):
+        prices = set()
+        for o in offers:
+            specs = [s.get("price") for s in schema_rules.as_list(o.get("priceSpecification")) if isinstance(s, dict)]
+            for v in [o.get("price")] + specs:
+                try:
+                    prices.add(round(float(str(v).replace(",", "")), 2))
+                except (TypeError, ValueError):
+                    pass
+        try:
+            ogp = round(float(product_og["price:amount"].replace(",", "")), 2)
+            if prices and ogp not in prices:
+                add(issues, "high", "og_price_mismatch", f"product:price:amount {ogp} differs from the JSON-LD offer price {sorted(prices)}")
+        except ValueError:
+            add(issues, "low", "og_price_format", f"product:price:amount '{product_og['price:amount']}' is not a number")
+    ogav_raw = product_og.get("availability") or og.get("availability")
+    if offers and ogav_raw:
+        ogav = ogav_raw.lower().replace(" ", "")
+        ldav = {schema_rules.enum_name(o.get("availability")).lower() for o in offers if o.get("availability")}
+        mapping = {"instock": "instock", "outofstock": "outofstock", "oos": "outofstock", "backorder": "backorder",
+                   "availablefororder": "preorder", "preorder": "preorder", "pending": "preorder", "discontinued": "discontinued"}
+        mo = mapping.get(ogav, ogav)
+        if ldav and mo not in ldav and not (mo in ("backorder", "preorder") and ldav & {"backorder", "preorder"}):
+            add(issues, "medium", "og_availability_mismatch", f"OG availability '{ogav_raw}' differs from JSON-LD {sorted(ldav)}")
+    if any(x in ("Product", "ProductGroup") for x in types) and og["type"] and og["type"] != "product":
+        add(issues, "low", "og_type_not_product", f"Product page has og:type={og['type']}; use og:type=product")
+    in_lang = {str(n.get("inLanguage"))[:2].lower() for n in all_nodes if isinstance(n.get("inLanguage"), str)}
+    if p.lang and in_lang and p.lang[:2].lower() not in in_lang:
+        add(issues, "low", "inlanguage_mismatch", f"JSON-LD inLanguage {sorted(in_lang)} does not match <html lang={p.lang}>")
     page["schema_types"] = sorted(set(types))
     if not p.jsonld_raw and not noindex:
         add(issues, "medium", "no_structured_data", "No JSON-LD structured data")
@@ -647,6 +715,40 @@ def audit_page(res: dict, start_host: str) -> dict:
             generic_anchor += 1
         (internal if urlparse(absu).hostname == start_host else external).append(absu)
     page["internal_links"] = sorted(set(internal))
+    utm = sorted({u for u in internal if TRACKING_PARAM.search(urlparse(u).query)})
+    if utm:
+        add(issues, "medium", "internal_links_tracking_params",
+            f"{len(utm)} internal links carry utm_/gclid parameters: duplicate URLs and polluted analytics; link to clean URLs", samples=utm[:5])
+    search_links = sorted({u for u in internal if re.search(r"(^|&)(s|q|search|query)=", urlparse(u).query)
+                           or re.match(r"^/search(/|$)", urlparse(u).path)})
+    if search_links:
+        add(issues, "low", "internal_search_links",
+            f"{len(search_links)} links to internal search results; keep search URLs out of the crawl (robots Disallow / noindex)",
+            samples=search_links[:5])
+    bloat = []
+    for l in p.links:
+        rel = l.get("rel", "").lower()
+        typ = l.get("type", "").lower()
+        if "shortlink" in rel:
+            bloat.append("shortlink")
+        elif "edituri" in rel:
+            bloat.append("RSD/EditURI")
+        elif "wlwmanifest" in rel:
+            bloat.append("wlwmanifest")
+        elif "alternate" in rel and "oembed" in typ:
+            bloat.append("oEmbed discovery")
+        elif "https://api.w.org/" in rel:
+            bloat.append("REST API link")
+    feeds = [l for l in p.links if "alternate" in l.get("rel", "").lower() and ("rss" in l.get("type", "") or "atom" in l.get("type", ""))]
+    if len(feeds) > 2:
+        bloat.append(f"{len(feeds)} feed links")
+    gen = p.meta("generator")
+    if gen:
+        bloat.append(f"generator ({gen[:40]})")
+    if len(bloat) >= 2:
+        page["head_bloat"] = bloat
+        add(issues, "info", "head_bloat", "Head carries crawl-waste links: " + ", ".join(sorted(set(bloat)))
+            + " (Yoast 'crawl optimization' removes these)")
     page["external_links_count"] = len(set(external))
     if empty_anchor >= 3:
         add(issues, "low", "empty_anchor_text", f"{empty_anchor} links without text (icon links need aria-label)")
@@ -771,7 +873,8 @@ def crawl(start: str, max_pages: int, ua: str, delay: float, fixed_urls: list[st
         pages.append(page)
         for link in page.get("internal_links", []):
             inlinks[link] += 1
-            if not fixed_urls and link not in seen and not APP_PATH_HINT.match(urlparse(link).path):
+            if (not fixed_urls and link not in seen and not APP_PATH_HINT.match(urlparse(link).path)
+                    and "add-to-cart=" not in link):
                 queue.append(link)
         if delay:
             time.sleep(delay)
@@ -792,6 +895,11 @@ def crawl(start: str, max_pages: int, ua: str, delay: float, fixed_urls: list[st
                 add(pg["issues"], "medium", "sitemap_non_canonical", "URL is in sitemap but canonicalizes elsewhere")
         if APP_PATH_HINT.match(urlparse(pg["final_url"]).path) and pg.get("status") == 200 and not pg.get("noindex") and pg.get("in_sitemap"):
             add(pg["issues"], "medium", "app_route_in_sitemap", "App/auth route is listed in the sitemap")
+        store = STORE_PATH_HINT.match(urlparse(pg["final_url"]).path)
+        if store and pg.get("in_sitemap"):
+            add(pg["issues"], "medium", "store_route_in_sitemap", "Cart/checkout/account route is listed in the sitemap; remove it (and noindex it)")
+        elif store and pg.get("status") == 200 and not pg.get("noindex"):
+            add(pg["issues"], "low", "store_route_indexable", "Cart/checkout/account page is indexable; add noindex")
     by_hash = defaultdict(list)
     status_of = {normalize(pg["url"]): pg["status"] for pg in pages}
     status_of.update({normalize(pg["final_url"]): pg["status"] for pg in pages})
@@ -819,6 +927,19 @@ def crawl(start: str, max_pages: int, ua: str, delay: float, fixed_urls: list[st
     exhausted = not queue
     if orphans and exhausted:
         add(site_issues, "medium", "orphan_pages", f"{len(orphans)} sitemap pages receive no internal links from crawled pages", urls=orphans[:15])
+    # per-page link counts (Yoast text-link counter / orphaned-content workout: fewer than 3 inlinks = under-linked)
+    for pg in pages:
+        fu = normalize(pg["final_url"])
+        pg["inlinks"] = inlinks.get(fu, 0) + (inlinks.get(normalize(pg["url"]), 0) if normalize(pg["url"]) != fu else 0)
+        pg["outlinks_internal"] = len(set(pg.get("internal_links", [])))
+    under = [pg["final_url"] for pg in pages
+             if exhausted and pg.get("is_indexable") and pg.get("status") == 200 and not pg.get("non_html")
+             and normalize(pg["final_url"]) != start and 0 < pg["inlinks"] < 3]
+    if under:
+        add(site_issues, "low", "under_linked_pages",
+            f"{len(under)} indexable pages get only 1-2 internal links; aim for 3+ (run link_suggest.py --orphans)", urls=under[:15])
+    top_linked = sorted(({"url": pg["final_url"], "inlinks": pg["inlinks"]} for pg in pages if pg.get("is_indexable")),
+                        key=lambda r: -r["inlinks"])[:20]
     not_in_sm = [p["final_url"] for p in pages if p.get("is_indexable") and p["status"] == 200 and not p.get("in_sitemap") and not p.get("non_html")]
     if sitemap_set and not_in_sm:
         add(site_issues, "low", "indexable_not_in_sitemap", f"{len(not_in_sm)} indexable pages are missing from the sitemap", urls=not_in_sm[:15])
@@ -828,7 +949,7 @@ def crawl(start: str, max_pages: int, ua: str, delay: float, fixed_urls: list[st
         "crawled_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "robots": {"status": robots["status"], "sitemaps": robots["sitemaps"]},
         "sitemap_url_count": len(sitemap_set), "pages_crawled": len(pages), "crawl_complete": exhausted,
-        "site_issues": site_issues, "pages": pages,
+        "site_issues": site_issues, "pages": pages, "top_linked": top_linked,
     }
 
 

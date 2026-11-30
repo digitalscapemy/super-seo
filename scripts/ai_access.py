@@ -13,6 +13,7 @@ Checks, for one origin:
 
 Usage:
   python ai_access.py https://example.com
+  python ai_access.py --verify-ip 66.249.66.1 [--bot googlebot]   # is a log/WAF IP really that crawler?
   python ai_access.py http://localhost:3000 --paths / /pricing /docs
   python ai_access.py https://example.com --json --out .seo/audits
 Python 3.10+, stdlib only. Imports fetch/PageParser from crawl_audit.py (same folder).
@@ -162,7 +163,58 @@ def check_llms_txt(origin: str) -> dict:
     return out
 
 
+# Crawlers that publish reverse-DNS verification (IP -> PTR -> forward lookup must return the same IP).
+VERIFIABLE_BOTS = {
+    "googlebot": ("googlebot.com", "google.com", "googleusercontent.com"),
+    "bingbot": ("search.msn.com",),
+    "applebot": ("applebot.apple.com",),
+    "yandexbot": ("yandex.ru", "yandex.net", "yandex.com"),
+    "baiduspider": ("baidu.com", "baidu.jp"),
+}
+
+
+def verify_bot_ip(ip: str, bot: str | None = None, resolver=None) -> dict:
+    """Reverse DNS + forward-confirm check (how Google, Bing, Yoast Video's cloaked sitemap and WAFs verify real bots).
+    OpenAI, Anthropic and Perplexity bots publish IP ranges instead; check those JSON lists, not rDNS."""
+    import socket
+    rev = (resolver or {}).get("reverse") or socket.gethostbyaddr
+    fwd = (resolver or {}).get("forward") or (lambda h: socket.gethostbyname_ex(h)[2])
+    out = {"ip": ip, "bot": bot, "ptr": None, "verified": False, "matched_bot": None, "reason": ""}
+    try:
+        ptr = rev(ip)[0].rstrip(".").lower()
+    except OSError as e:
+        out["reason"] = f"no reverse DNS ({e})"
+        return out
+    out["ptr"] = ptr
+    cands = {bot.lower(): VERIFIABLE_BOTS.get(bot.lower(), ())} if bot else VERIFIABLE_BOTS
+    match = next((name for name, doms in cands.items() if any(ptr == d or ptr.endswith("." + d) for d in doms)), None)
+    if not match:
+        out["reason"] = f"PTR {ptr} is not a {bot or 'known crawler'} hostname"
+        return out
+    try:
+        ips = fwd(ptr)
+    except OSError as e:
+        out["reason"] = f"forward lookup of {ptr} failed ({e})"
+        return out
+    out["matched_bot"] = match
+    out["verified"] = ip in ips
+    out["reason"] = "forward lookup confirms the IP" if out["verified"] else f"{ptr} resolves to {ips}, not {ip} (spoofed PTR)"
+    return out
+
+
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if "--verify-ip" in argv:
+        vp = argparse.ArgumentParser(prog="ai_access.py --verify-ip")
+        vp.add_argument("--verify-ip", required=True)
+        vp.add_argument("--bot", default=None, help=", ".join(VERIFIABLE_BOTS))
+        vp.add_argument("--json", action="store_true")
+        va = vp.parse_args(argv)
+        r = verify_bot_ip(va.verify_ip, va.bot)
+        print(json.dumps(r, indent=2) if va.json else
+              f"{r['ip']}: {'VERIFIED ' + r['matched_bot'] if r['verified'] else 'NOT verified'} ({r['reason']})")
+        return 0 if r["verified"] else 1
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("url")
     ap.add_argument("--paths", nargs="*", default=None, help="paths to probe (default: / plus /pricing, /docs, /blog if they exist)")
