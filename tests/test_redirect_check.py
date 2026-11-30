@@ -121,3 +121,30 @@ class DriftRedirects(unittest.TestCase):
              "/legacy": {"status": 404}, "/kept": {"status": 200, "title": "Kept"}, "__meta__": {}}
         got = {r["origin"]: (r["target"], r["type"]) for r in drift.propose_redirects(a, b)}
         self.assertEqual(got, {"/old-shoes": ("/best-shoes", 301), "/pricing-2024": ("/pricing-2025", 301), "/legacy": ("", 410)})
+
+
+class Security(unittest.TestCase):
+    def test_export_refuses_injection(self):
+        evil = [rc.rule('/a" "/b"; return 200; #', "/x"), rc.rule("/ok", "/new; } location / { return 302 https://evil.test"),
+                rc.rule("/fine", "/new"), rc.rule("^/p/(\d{2,4})$", "/q/$1", fmt="regex")]
+        for fmt in ("apache", "htaccess", "nginx", "netlify"):
+            out = rc.export(evil, fmt)
+            self.assertNotIn("evil.test", out, fmt)
+            self.assertNotIn("return 200", out, fmt)
+            self.assertIn("/fine", out, fmt)
+            self.assertEqual(out.count("skipped unsafe"), 2, fmt)
+        self.assertIn("{2,4}", rc.export(evil, "nginx"))
+        self.assertNotIn("evil.test", rc.export(evil, "next"))
+
+    def test_target_checks_guard_per_host(self):
+        from unittest import mock
+        seen = []
+        rules = [rc.rule("/a", "http://169.254.169.254/latest"), rc.rule("/b", "/c")]
+
+        def fake_mode(host, allow):
+            seen.append(host)
+            return True
+        with mock.patch("crawl_audit.set_network_mode", side_effect=fake_mode), \
+                mock.patch("crawl_audit.fetch", return_value={"status": 200}):
+            rc.check_targets(rules, "http://localhost:3000")
+        self.assertEqual(seen, [None, "localhost"])  # metadata IP stays guarded; only the --base host is local

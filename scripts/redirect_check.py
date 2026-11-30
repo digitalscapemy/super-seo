@@ -326,9 +326,12 @@ def check_targets(rules: list[dict], base: str | None, allow_private: bool = Fal
         absu = r["target"] if urlparse(r["target"]).scheme else (urljoin(base, r["target"]) if base else None)
         if absu:
             targets.setdefault(absu, []).append(r)
-    if targets:
-        set_network_mode(urlparse(next(iter(targets))).hostname, allow_private)
+    base_host = (urlparse(base).hostname or "").lower() if base else None
     for u, rs in targets.items():
+        # Private/loopback targets are allowed only on the host the user named with --base (e.g. localhost) or with
+        # --allow-private; every other host in the map is fetched with the public-only guard on.
+        host = (urlparse(u).hostname or "").lower()
+        set_network_mode(base_host if base_host and host == base_host else None, allow_private)
         res = fetch(u, UA_DEFAULT, max_redirects=0)
         st = res["status"]
         for r in rs:
@@ -342,12 +345,32 @@ def check_targets(rules: list[dict], base: str | None, allow_private: bool = Fal
 
 
 # ---------------------------------------------------------------- exports
+UNSAFE_PLAIN = re.compile(r"[\s\"'`;{}\\<>|\x00-\x1f\x7f]")
+UNSAFE_REGEX = re.compile(r"[\s\"'`;{}\x00-\x1f\x7f]")
+
+
+def export_safe(r: dict) -> bool:
+    """True when origin and target cannot inject directives into Apache/nginx/Netlify config."""
+    rx = UNSAFE_REGEX if r["format"] == "regex" else UNSAFE_PLAIN
+    o = r["origin"]
+    if r["format"] == "regex":
+        # braces are legal regex quantifiers but terminate an nginx block; allow only {n} / {n,m}
+        o = re.sub(r"\{\d+(,\d*)?\}", "", o)
+    return bool(r["origin"]) and not rx.search(o) and not UNSAFE_PLAIN.search(r["target"] or "")
+
+
 def _slash(p: str) -> str:
     return p if urlparse(p).scheme or p.startswith("/") or not p else "/" + p
 
 
 def export(rules: list[dict], fmt: str) -> str:
     L = []
+    if fmt != "csv":
+        unsafe = [r for r in rules if not export_safe(r)]
+        rules = [r for r in rules if export_safe(r)]
+        L += [f"# skipped unsafe rule from line {r['line']} (whitespace, quotes, ; {{ }} or control characters)" for r in unsafe]
+        if fmt in ("vercel", "next"):
+            L = []  # comments are added as JS/JSON notes below
     if fmt == "csv":
         buf = io.StringIO()
         w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\n")
@@ -426,10 +449,18 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rules = detect_and_parse(Path(a.file), a.format)
     findings = validate(rules, a.base)
+    for r in rules:
+        if not export_safe(r) and r["format"] != "pattern":
+            findings.append(finding("error", "unsafe_characters", r,
+                                    "Origin/target contains whitespace, quotes, ';', braces or control characters; "
+                                    "it is never exported to server config (percent-encode it, e.g. %20)."))
     if a.check_targets:
         findings += check_targets(rules, a.base, a.allow_private)
     out_rules = flatten(rules, a.base) if a.flatten else rules
     if a.export:
+        if any(f["code"] == "control_chars" for f in findings):
+            print("refusing to export: the map contains control characters (see the findings without --export)", file=sys.stderr)
+            sys.exit(1)
         sys.stdout.write(export(out_rules, a.export))
         errs = [f for f in findings if f["severity"] == "error"]
         if errs:
