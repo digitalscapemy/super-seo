@@ -31,7 +31,7 @@ skill's own scripts. No traffic or ranking forecasts: set direction and threshol
 | Critical/high findings open | `audit.py`, `crawl_audit.py` | Target 0 critical by day 30 |
 | CWV pass rate (field) | CrUX via google extension; PSI lab as fallback | Field data needs traffic |
 | AI mention / citation rate | `ai_visibility.py score` on a fixed prompt set | Same prompts each month |
-| AI referral sessions | GA4 / PostHog / Matomo / Umami extensions | chatgpt.com, perplexity.ai, gemini, copilot referrers |
+| AI referral sessions | GA4 / PostHog / Matomo / Umami / Plausible extensions | chatgpt.com, perplexity.ai, gemini, copilot referrers |
 | Conversions from organic | analytics (signup, demo, purchase, lead) | Define the event once, keep it fixed |
 | Entity consistency issues | `entity_check.py` findings | Target 0 high |
 

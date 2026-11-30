@@ -274,34 +274,50 @@ SQUAD = [
     ("RIVALS", "◎", RED, "#fff", "Competitors, SERPs, prospects"),
     ("FIXER", "🔧", CYAN, YEL, "Ships every fix as code"),
 ]
+ON_CALL = [
+    ("ANALYST", "%", "#2b7de9", YEL, "Organic and AI-referral traffic"),
+    ("MERCHANT", "$", GRN, YEL, "Stores, products, Offer schema"),
+    ("LOCAL", "⌖", ORG, "#fff", "Maps, NAP, reviews, locations"),
+    ("AUTHORITY", "★", PUR, YEL, "Backlinks, mentions, entity"),
+    ("MEDIA", "▶", RED, "#fff", "OG previews and video SEO"),
+    ("LAUNCH", "↑", "#5b6b7f", YEL, "Launch gate and baselines"),
+    ("BUILDER", "⌂", MAG, YEL, "Admin integrations, by design"),
+]
 
 
 def squad():
-    T = 10.0
+    T = 12.0
     A = Anim(T)
-    W, H = 1200, 430
+    W, H = 1200, 790
     b = [f'<rect width="{W}" height="{H}" fill="{PAPER2}"/><rect width="{W}" height="{H}" fill="url(#dots)"/>']
-    b.append(panel([(20, 20), (1180, 16), (1176, 410), (24, 414)], "url(#dots)", "#fff8e6"))
+    b.append(panel([(20, 20), (1180, 16), (1176, H - 20), (24, H - 16)], "url(#dots)", "#fff8e6"))
     b.append(f'<text class="h" x="600" y="78" text-anchor="middle" font-size="48" fill="{YEL}" stroke="{INK}" stroke-width="7" paint-order="stroke">THE SUPER-SEO SQUAD</text>')
-    b.append(f'<text x="600" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="{INK}">8 specialist agents. One command. They work in parallel.</text>')
-    n = len(SQUAD)
-    gap = 1120 / n
-    for i, (name, emb, body, emb_fill, power) in enumerate(SQUAD):
-        x = 40 + gap * i + gap / 2
-        t0 = 0.3 + i * 0.45
-        popc = A.pop(t0, 9.4)
-        b.append(f'<g class="{popc} i1">{burst(x, 214, 56, 12, ["#fff", YEL][i % 2], 0.74, i * 0.2)}</g>')
-        emb_txt = emb if emb != "🔧" else "FIX"
-        b.append(f'<g class="{A.pop(t0 + 0.1, 9.4)} i1"><g class="bob" style="animation-delay:-{i * 0.3:.1f}s">{hero(x, 238, 0.82, body, RED if body != RED else BLUE, emb_txt, emb_fill)}</g></g>')
-        b.append(f'<g class="{A.show(t0 + 0.25, 9.4)} i1"><rect x="{x - 62}" y="320" width="124" height="30" fill="{body}" stroke="{INK}" stroke-width="3.5" transform="rotate({(-1) ** i * 2} {x} 335)"/>'
-                 f'<text class="h" x="{x}" y="342" text-anchor="middle" font-size="19" fill="#fff" stroke="{INK}" stroke-width="2.4" paint-order="stroke">{name}</text>'
-                 f'<foreignObject x="{x - 66}" y="356" width="132" height="44"></foreignObject>'
-                 + "".join(f'<text x="{x}" y="{370 + k * 15}" text-anchor="middle" font-size="12" font-weight="700" fill="{INK}">{escape(line)}</text>'
-                           for k, line in enumerate(wrap(power, 20))) + "</g>")
-    b.append(f'<g class="{A.pop(4.2, 9.4)} i1">{burst(1110, 70, 46, 14, RED, 0.68)}<text class="h" x="1110" y="79" text-anchor="middle" font-size="22" fill="#fff" stroke="{INK}" stroke-width="2" paint-order="stroke">x8!</text></g>')
+    b.append(f'<text x="600" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="{INK}">15 specialist agents. One command. The core team works in parallel on every audit.</text>')
+
+    def row(members, dy, delay):
+        n = len(members)
+        gap = 1120 / n
+        for i, (name, emb, body, emb_fill, power) in enumerate(members):
+            x = 40 + gap * i + gap / 2
+            t0 = delay + i * 0.4
+            b.append(f'<g class="{A.pop(t0, 11.4)} i1">{burst(x, 214 + dy, 56, 12, ["#fff", YEL][i % 2], 0.74, i * 0.2)}</g>')
+            emb_txt = emb if emb != "🔧" else "FIX"
+            b.append(f'<g class="{A.pop(t0 + 0.1, 11.4)} i1"><g class="bob" style="animation-delay:-{i * 0.3:.1f}s">{hero(x, 238 + dy, 0.82, body, RED if body != RED else BLUE, emb_txt, emb_fill)}</g></g>')
+            b.append(f'<g class="{A.show(t0 + 0.25, 11.4)} i1"><rect x="{x - 62}" y="{320 + dy}" width="124" height="30" fill="{body}" stroke="{INK}" stroke-width="3.5" transform="rotate({(-1) ** i * 2} {x} {335 + dy})"/>'
+                     f'<text class="h" x="{x}" y="{342 + dy}" text-anchor="middle" font-size="{19 if len(name) < 9 else 16}" fill="#fff" stroke="{INK}" stroke-width="2.4" paint-order="stroke">{name}</text>'
+                     + "".join(f'<text x="{x}" y="{370 + dy + k * 15}" text-anchor="middle" font-size="12" font-weight="700" fill="{INK}">{escape(line)}</text>'
+                               for k, line in enumerate(wrap(power, 20))) + "</g>")
+
+    row(SQUAD, 0, 0.3)
+    b.append(f'<g class="{A.show(3.9, 11.4)} i1"><rect x="430" y="418" width="340" height="40" fill="url(#dotsY)" stroke="{INK}" stroke-width="4" transform="rotate(-1 600 438)"/>'
+             f'<text class="h" x="600" y="447" text-anchor="middle" font-size="26" fill="{INK}">ON-CALL SPECIALISTS</text></g>')
+    b.append(f'<text class="{A.show(3.9, 11.4)} i1" x="600" y="482" text-anchor="middle" font-size="14" font-weight="700" fill="{INK}" opacity="0.8">They join when your site needs them: stores, local businesses, analytics, launches and admin integrations.</text>')
+    row(ON_CALL, 360, 4.2)
+    b.append(f'<g class="{A.pop(7.4, 11.4)} i1">{burst(1110, 70, 46, 14, RED, 0.68)}<text class="h" x="1110" y="79" text-anchor="middle" font-size="22" fill="#fff" stroke="{INK}" stroke-width="2" paint-order="stroke">x15!</text></g>')
     svg = frame(W, H, "\n".join(b), A.css(), "The super-seo squad",
-                "Eight robot superheroes pop in one by one: Code, Technical, GEO, Content, Schema, Speed, Rivals and Fixer, each with "
-                "its emblem and power, representing the specialist agents that run in parallel.")
+                "Fifteen robot superheroes pop in one by one. The core team: Code, Technical, GEO, Content, Schema, Speed, Rivals "
+                "and Fixer. The on-call specialists: Analyst, Merchant, Local, Authority, Media, Launch and Builder, each with its "
+                "emblem and power, representing the specialist agents of super-seo.")
     (OUT / "squad.svg").write_text(svg, encoding="utf-8")
 
 
@@ -412,6 +428,8 @@ GADGETS = [
     ("BROWSER", "render · shots", "◉", BLUE),
     ("SHOPIFY", "store SEO", "S", GRN),
     ("YOUTUBE", "video presence", "▶", RED),
+    ("PLAUSIBLE", "light analytics", "P", "#5850ec"),
+    ("YANDEX", "webmaster · SQI", "Я", "#fc3f1d"),
     ("NEXT", "your idea here", "+", "#c9c2b0"),
 ]
 
@@ -429,10 +447,10 @@ def gadget_belt():
              f'<rect x="40" y="204" width="1120" height="6" fill="#9a6232"/>')
     b.append(f'<rect x="572" y="188" width="56" height="54" rx="10" fill="url(#dotsY)" stroke="{INK}" stroke-width="4"/>'
              f'<text class="h" x="600" y="226" text-anchor="middle" font-size="28" fill="{RED}" stroke="{INK}" stroke-width="1.5" paint-order="stroke">S</text>')
-    # 13 evenly spaced slots, symmetric around the buckle: 6 gadgets | buckle | 6 gadgets
-    step = 1020 / 12
-    grid = [90 + i * step for i in range(13)]
-    slots = [x for i, x in enumerate(grid) if i != 6]
+    # 15 evenly spaced slots, symmetric around the buckle: 7 gadgets | buckle | 7 gadgets
+    step = 1040 / 14
+    grid = [80 + i * step for i in range(15)]
+    slots = [x for i, x in enumerate(grid) if i != 7]
     for i, (name, sub, glyph, col) in enumerate(GADGETS):
         x = slots[i]
         t0 = 0.3 + i * 0.32
@@ -448,8 +466,9 @@ def gadget_belt():
     b.append(f'<g class="{A.pop(4.2, 8.4)} i1">{burst(1110, 66, 40, 14, RED, 0.68)}<text class="h" x="1110" y="75" text-anchor="middle" font-size="22" fill="#fff" stroke="{INK}" stroke-width="2" paint-order="stroke">CLICK!</text></g>')
     b.append(f'<g class="{A.pop(2.0, 8.4)} i1">{burst(92, 66, 36, 12, YEL, 0.66)}<text class="h" x="92" y="74" text-anchor="middle" font-size="20" fill="{RED}">FREE</text></g>')
     svg = frame(W, H, "\n".join(b), A.css(), "The super-seo gadget belt",
-                "A comic utility belt where eleven free extension gadgets click into place one by one around a central buckle: "
-                "Google, Bing, IndexNow, PostHog, Matomo, Umami, Cloudflare, Lighthouse, Browser, Shopify and YouTube, plus an "
+                "A comic utility belt where thirteen free extension gadgets click into place one by one around a central buckle: "
+                "Google, Bing, IndexNow, PostHog, Matomo, Umami, Cloudflare, Lighthouse, Browser, Shopify, YouTube, Plausible and "
+                "Yandex, plus an "
                 "empty slot for the next one.")
     (OUT / "gadgets.svg").write_text(svg, encoding="utf-8")
 
@@ -471,7 +490,7 @@ def suit_up():
     steps = [
         (0.6, "#7CFC8A", "$ git clone https://github.com/digitalscapemy/super-seo.git"),
         (2.0, "#7CFC8A", "$ cd super-seo && ./install.sh        # Windows: .\\install.ps1"),
-        (3.4, "#9aa4b8", "  ✓ skill · 11 extensions · 8 agents · hook (optional)"),
+        (3.4, "#9aa4b8", "  ✓ skill · 13 extensions · 15 agents · hook (optional)"),
         (4.6, "#7fd8ff", "  open any project in Claude Code, then type:"),
         (5.6, "#ffcf2e", "> /super-seo"),
     ]

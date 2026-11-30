@@ -1,0 +1,18 @@
+{
+  "name": "plausible",
+  "title": "Plausible organic & AI-referral analytics",
+  "description": "Organic search, AI assistant referrals and landing pages (with bounce rate) from the Plausible Stats API v2 (Cloud or self-hosted).",
+  "requires": {
+    "env_any": [
+      "PLAUSIBLE_API_KEY"
+    ],
+    "binary_any": [],
+    "mcp_prefix": ""
+  },
+  "setup": "Plausible > Settings > API keys > create a Stats API key. Set PLAUSIBLE_API_KEY + PLAUSIBLE_SITE_ID (site domain, e.g. example.com); set PLAUSIBLE_URL for self-hosted.",
+  "commands": [
+    "python extensions/plausible/plausible.py organic --days 28",
+    "python extensions/plausible/plausible.py ai-referrals --days 90",
+    "python extensions/plausible/plausible.py landing --days 28"
+  ]
+}

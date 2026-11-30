@@ -24,7 +24,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 AGENTS = ["super-seo-code", "super-seo-technical", "super-seo-geo", "super-seo-content", "super-seo-schema",
-          "super-seo-performance", "super-seo-competitors", "super-seo-fixer"]
+          "super-seo-performance", "super-seo-competitors", "super-seo-fixer", "super-seo-analytics",
+          "super-seo-ecommerce", "super-seo-local", "super-seo-launch", "super-seo-media", "super-seo-integrations",
+          "super-seo-authority"]
 
 
 def config_dir() -> Path:
@@ -114,7 +116,8 @@ def run(online: bool) -> list[dict]:
         ok = res["status"] == 200
         check(r, "Outbound HTTPS", "ok" if ok else "fail", f"status {res['status']} {res.get('error') or ''}".strip(),
               "" if ok else "Check proxy/firewall; crawling live sites needs outbound HTTPS")
-    for var in ("PSI_API_KEY", "SUPER_SEO_GOOGLE_SA", "BING_WEBMASTER_API_KEY"):
+    for var in ("PSI_API_KEY", "SUPER_SEO_GOOGLE_SA", "BING_WEBMASTER_API_KEY", "PLAUSIBLE_API_KEY",
+                "YANDEX_WEBMASTER_TOKEN"):
         if os.environ.get(var):
             check(r, f"Env {var}", "ok", "set (value hidden)")
     return r

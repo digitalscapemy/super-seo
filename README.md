@@ -11,13 +11,14 @@
 
 <p align="center">
   <a href="#-quick-start">
-    <img src="https://readme-typing-svg.demolab.com?font=Bangers&size=30&duration=2400&pause=600&color=EE3B34&center=true&vCenter=true&width=820&lines=One+command%3A+%2Fsuper-seo;Eight+specialist+agents+in+parallel;Audit+your+code%2C+not+just+your+URL;Crawl+localhost+before+you+deploy;Get+cited+by+ChatGPT%2C+Perplexity+%26+Gemini;Every+fix+shipped+as+code" alt="One command: /super-seo. Eight specialist agents in parallel. Audit your code, not just your URL. Crawl localhost before you deploy. Get cited by ChatGPT, Perplexity and Gemini. Every fix shipped as code." />
+    <img src="https://readme-typing-svg.demolab.com?font=Bangers&size=30&duration=2400&pause=600&color=EE3B34&center=true&vCenter=true&width=820&lines=One+command%3A+%2Fsuper-seo;Fifteen+specialist+agents%2C+one+command;Audit+your+code%2C+not+just+your+URL;Crawl+localhost+before+you+deploy;Get+cited+by+ChatGPT%2C+Perplexity+%26+Gemini;Every+fix+shipped+as+code" alt="One command: /super-seo. Fifteen specialist agents, one command. Audit your code, not just your URL. Crawl localhost before you deploy. Get cited by ChatGPT, Perplexity and Gemini. Every fix shipped as code." />
   </a>
 </p>
 
 <p align="center">
   <b>The SEO + GEO superhero squad that lives inside <a href="https://claude.com/product/claude-code">Claude Code</a>.</b><br />
-  Type <code>/super-seo</code>. Eight specialists audit your codebase and your site in parallel, then fix what they find.
+  Type <code>/super-seo</code>. Seven core specialists audit your code and site in parallel, seven on-call specialists join<br />
+  when your site needs them, then the fixers ship the changes.
 </p>
 
 <p align="center">
@@ -34,10 +35,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Claude%20Code-Skill%20%2B%208%20Agents-ee3b34?style=for-the-badge" alt="Claude Code skill with 8 agents" />
+  <img src="https://img.shields.io/badge/Claude%20Code-Skill%20%2B%2015%20Agents-ee3b34?style=for-the-badge" alt="Claude Code skill with 15 agents" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-2b7de9?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/tests-473%20passing-3fbf4f?style=for-the-badge" alt="473 tests passing" />
-  <img src="https://img.shields.io/badge/extensions-11%20free-7b5cff?style=for-the-badge" alt="11 free extensions" />
+  <img src="https://img.shields.io/badge/tests-506%20passing-3fbf4f?style=for-the-badge" alt="506 tests passing" />
+  <img src="https://img.shields.io/badge/extensions-13%20free-7b5cff?style=for-the-badge" alt="13 free extensions" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-141414?style=for-the-badge" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-ffcf2e?style=for-the-badge&labelColor=141414" alt="Windows, macOS and Linux" />
   <a href="https://github.com/digitalscapemy/super-seo/stargazers"><img src="https://img.shields.io/github/stars/digitalscapemy/super-seo?style=for-the-badge&color=ff8a1f" alt="GitHub stars" /></a>
 </p>
@@ -51,19 +53,29 @@ Google **and** AI engines can actually reach and read your pages, then writes th
 ## 🦸 Meet the squad
 
 <p align="center">
-  <img src="assets/squad.svg" width="100%" alt="The super-seo squad: eight robot superheroes named Code, Technical, GEO, Content, Schema, Speed, Rivals and Fixer, each with an emblem and a one-line power." />
+  <img src="assets/squad.svg" width="100%" alt="The super-seo squad: the core seven robot superheroes plus Fixer (Code, Technical, GEO, Content, Schema, Speed, Rivals, Fixer) and seven on-call specialists (Analyst, Merchant, Local, Launch, Media, Builder and Authority), each with an emblem and a one-line power." />
 </p>
 
-| Hero | Agent | Power |
-|---|---|---|
-| **CODE** | `super-seo-code` | Reads routes, metadata, sitemap and robots code, JSON-LD components and leaks; generates verified robots, sitemap and `llms.txt` |
-| **TECHNICAL** | `super-seo-technical` | Crawl and index health, redirects, canonicals, hreflang, TLS and headers, drift between releases, update-correlated traffic drops |
-| **GEO** | `super-seo-geo` | AI crawler access, WAF and CDN blocks, `llms.txt`, citability, Wikidata entity checks, AI-answer gaps |
-| **CONTENT** | `super-seo-content` | Page inventory, on-page quality, metadata rewrites, internal links, programmatic-page gates, search-experience fit |
-| **SCHEMA** | `super-seo-schema` | Validates JSON-LD everywhere and writes ready-to-paste markup per page type |
-| **SPEED** | `super-seo-performance` | Core Web Vitals, Lighthouse, raw-vs-rendered HTML, desktop and mobile screenshots, images, performance hints |
-| **RIVALS** | `super-seo-competitors` | Verified competitors, SERP clusters, comparison-page opportunities, link prospects, backlink and domain checks |
-| **FIXER** | `super-seo-fixer` | Applies fixes in parallel, one instance per file set, then verifies with a re-scan |
+The **core seven** run on every audit and the fixers apply their findings. The **on-call seven** join only when your
+site needs them, so a SaaS landing page doesn't pay for a local-SEO or store audit.
+
+| Hero | Agent | When | Power |
+|---|---|---|---|
+| **CODE** | `super-seo-code` | Every audit | Reads routes, metadata, sitemap and robots code, JSON-LD components and leaks; generates verified robots, sitemap and `llms.txt` |
+| **TECHNICAL** | `super-seo-technical` | Every audit | Crawl and index health, redirects, canonicals, hreflang, TLS and headers, drift between releases, update-correlated traffic drops |
+| **GEO** | `super-seo-geo` | Every audit | AI crawler access, WAF and CDN blocks, `llms.txt`, citability, AI-answer gaps |
+| **CONTENT** | `super-seo-content` | Every audit | Page inventory, on-page quality, metadata rewrites, internal links, programmatic-page gates, search-experience fit |
+| **SCHEMA** | `super-seo-schema` | Every audit | Validates JSON-LD everywhere and writes ready-to-paste markup per page type |
+| **SPEED** | `super-seo-performance` | Every audit | Core Web Vitals, Lighthouse, raw-vs-rendered HTML, desktop and mobile screenshots, images, performance hints |
+| **RIVALS** | `super-seo-competitors` | Every audit | Verified competitors, SERP clusters, comparison-page opportunities, link and mention prospects |
+| **FIXER** | `super-seo-fixer` | Fix phase | Applies fixes in parallel, one instance per file set, then verifies with a re-scan |
+| **ANALYST** | `super-seo-analytics` | An analytics extension is on, or traffic dropped | Organic and AI-referral traffic from GA4, PostHog, Matomo, Umami and Plausible; lines traffic drops up with Google updates |
+| **MERCHANT** | `super-seo-ecommerce` | A store is detected | Product and category pages, Product and Offer schema, faceted navigation, stock handling, Shopify gaps |
+| **LOCAL** | `super-seo-local` | A local business is detected | Google Business Profile, NAP consistency, citations, reviews, LocalBusiness schema, location pages |
+| **AUTHORITY** | `super-seo-authority` | The domain is public | Verified backlinks, domain history, Wikidata entity checks, brand mentions and digital PR |
+| **MEDIA** | `super-seo-media` | Public pages or a YouTube channel | OG and social preview images, video SEO and YouTube presence |
+| **LAUNCH** | `super-seo-launch` | `/super-seo launch` | Pre-launch gate, release baselines, IndexNow and sitemap submission, launch-week monitoring |
+| **BUILDER** | `super-seo-integrations` | `/super-seo integrations` | Designs Search Console, GA4, Bing and IndexNow integrations for your admin backend; the fixers build them |
 
 ## ✨ Features
 
@@ -125,7 +137,7 @@ JSON-LD graph; a hook validates JSON-LD every time a file is edited.
 <td valign="top">
 
 ### 🧭 Every page type
-Playbooks for SaaS pages, e-commerce, local businesses, multilingual sites, content briefs, topic clusters and 90-day
+Playbooks for SaaS pages, e-commerce (MERCHANT), local businesses (LOCAL), multilingual sites, content briefs, topic clusters and 90-day
 strategy roadmaps per business type.
 
 </td>
@@ -148,7 +160,8 @@ live Google update timeline to explain traffic changes.
 1. **Scan** the code: framework, rendering mode, route metadata and leaks.
 2. **Crawl** a production build on localhost, the way a search engine sees it.
 3. **Unblock** AI bots: robots rules per crawler, CDN and WAF behaviour, text visible without JavaScript.
-4. **Fix** in code: specialists propose, fixers apply in parallel, the audit re-runs until no critical issue remains.
+4. **Fix** in code: the core specialists, plus any on-call ones your site needs (store, local, analytics, authority,
+   media), propose fixes. The fixers apply them in parallel and the audit re-runs until no critical issue remains.
 5. **Guard** releases: the same checks in CI, with drift detection against the previous release.
 
 ## 🎬 See it in action
@@ -182,7 +195,7 @@ git clone https://github.com/digitalscapemy/super-seo.git
 cd super-seo; .\install.ps1                  # add -EnableHook for JSON-LD validation on every edit
 ```
 
-The installer copies the skill, its extensions and the eight `super-seo-*` agents into your Claude Code folder
+The installer copies the skill, its extensions and all fifteen `super-seo-*` agents into your Claude Code folder
 (respecting `CLAUDE_CONFIG_DIR`). Re-run it after `git pull` to update. Check everything with
 `python scripts/doctor.py --online`.
 
@@ -204,8 +217,8 @@ The installer copies the skill, its extensions and the eight `super-seo-*` agent
 | `/super-seo geo` | AI-search access, citability and AI-answer gaps |
 | `/super-seo page <path or url>` | Write or optimise one page |
 | `/super-seo plan` | A 90-day roadmap for your business type, built from the latest audit |
-| `/super-seo launch` | Pre-launch gate and launch-day setup |
-| `/super-seo integrations` | Build SEO integrations into your super-admin backend |
+| `/super-seo launch` | Pre-launch gate and launch-day setup, run by the LAUNCH specialist |
+| `/super-seo integrations` | Build SEO integrations into your super-admin backend: BUILDER designs them, the fixers build them |
 | `/super-seo extensions` | Show which extensions are active and how to enable the rest |
 | `/super-seo doctor` | Check the installation and environment |
 | `/super-seo quick <url>` | A fast baseline audit, summarised in chat |
@@ -217,7 +230,7 @@ You can also just talk to it: *"Why doesn't ChatGPT mention us?"*, *"Make this N
 ## 🔌 Extensions
 
 <p align="center">
-  <img src="assets/gadgets.svg" width="100%" alt="The gadget belt: eleven free extension gadgets click into place one by one." />
+  <img src="assets/gadgets.svg" width="100%" alt="The gadget belt: thirteen free extension gadgets click into place one by one." />
 </p>
 
 Extensions switch on automatically when their requirement is present. Run `python scripts/extensions.py` to see the
@@ -227,8 +240,9 @@ status on your machine.
 |---|---|---|
 | **Google** | Search Console queries, pages, URL Inspection, sitemaps; GA4 organic and AI referrals; PageSpeed; CrUX and history; LCP subparts | OAuth desktop login, a service account, or a PageSpeed API key |
 | **Bing Webmaster** | Query and page stats, inbound link counts, crawl issues, URL submission | Bing Webmaster API key |
+| **Yandex Webmaster** | Site quality index, indexed and excluded pages, popular queries, diagnostics, sitemaps, recrawl queue | a Yandex OAuth token |
 | **IndexNow** | Key generation and verification, change submission | an IndexNow key |
-| **PostHog · Matomo · Umami** | Organic and AI-assistant referral traffic, landing pages | each tool's API key |
+| **PostHog · Matomo · Umami · Plausible** | Organic and AI-assistant referral traffic, landing pages (read by ANALYST) | each tool's API key |
 | **Cloudflare** | Bot and AI-crawler traffic and block rates, managed robots detection | a Cloudflare API token |
 | **Lighthouse** | Lighthouse on any URL including localhost, Agentic Browsing results, site-wide runs | Node.js (`npx`) |
 | **Browser** | Raw vs rendered HTML diff, desktop and mobile screenshots, agent-UX and mobile checks | an installed Chrome, Edge or Chromium |
@@ -278,6 +292,8 @@ Bring first-party search data into your SaaS super-admin backend, with templates
 Search Console (OAuth 2.0 with PKCE per tenant, or a service account for the platform), GA4 organic and AI-referral
 traffic, Bing Webmaster, IndexNow and Core Web Vitals. Tokens are encrypted at rest, OAuth state is signed, every
 query is tenant-scoped, and a tenant can only attach a property that matches its own verified domain.
+`/super-seo integrations` sends the BUILDER specialist (`super-seo-integrations`) to design the integration and draft
+the files, then the fixers write them into your codebase.
 
 ## 🏗️ Framework support
 
@@ -333,6 +349,14 @@ behave differently, so audit a production build.
 </details>
 
 <details>
+<summary><b>Does every run start all fifteen agents?</b></summary>
+
+No. A full audit starts the seven core specialists, plus only the on-call ones that match your site: ANALYST when an
+analytics extension is on, MERCHANT for stores, LOCAL for local businesses, AUTHORITY and MEDIA when the site is public.
+LAUNCH and BUILDER run only with `/super-seo launch` and `/super-seo integrations`.
+</details>
+
+<details>
 <summary><b>Do I need all the extensions?</b></summary>
 
 No. The core works on its own. Each extension adds a data source and turns on automatically when its key or tool is present.
@@ -372,6 +396,10 @@ search terms are handled per market.
 
 Issues and pull requests are welcome. Run `python -m unittest discover -s tests` before opening a PR, and include the
 framework, the command you ran and the relevant part of the report when reporting a problem.
+
+## 📄 License
+
+MIT © 2026 Digital Scape MY. See [LICENSE](LICENSE).
 
 <p align="center">
   <img src="assets/footer.svg" width="100%" alt="To be continued: the hero waves and asks you to star the repo. Built by Digitalscape." />

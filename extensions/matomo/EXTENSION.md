@@ -1,7 +1,7 @@
 # Matomo extension
 
 Free (self-hosted Matomo On-Premise) or Matomo Cloud. Script: `extensions/matomo/matomo.py` (stdlib only). Same three
-reports as the PostHog and Umami extensions: organic search, AI assistant referrals, landing (entry) pages.
+reports as the PostHog, Umami and Plausible extensions: organic search, AI assistant referrals, landing (entry) pages.
 
 ## Setup
 1. Matomo > Administration > Personal > Security > **Auth tokens** > create a token for a user with **view** access to

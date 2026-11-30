@@ -1,6 +1,6 @@
 ---
 name: super-seo
-description: SEO + GEO (AI search / generative engine optimization) for SaaS and online businesses, code-first and multi-agent. `/super-seo` runs a full audit with a team of specialist agents (code, technical, GEO, content, schema, performance, competitors) and then implements the fixes. Audits the codebase AND the running site (localhost production build, preview or live) — metadata, canonicals, sitemap, robots.txt, AI crawler access and WAF blocks, llms.txt, JSON-LD, SSR/CSR rendering with browser diff and screenshots, Core Web Vitals and Lighthouse, images, hreflang, SaaS pages (pricing, features, use cases, vs/alternatives, integrations, docs, changelog), e-commerce and local SEO, content briefs and clusters, citability, AI visibility in ChatGPT/Perplexity/Gemini/AI Overviews/Claude/Copilot, free research, launch checklist, CI gate and drift detection. Free extensions: Google Search Console/GA4/PageSpeed/CrUX, Bing Webmaster, IndexNow, PostHog, Cloudflare, Matomo, Umami, Lighthouse, headless browser, Shopify. Also builds SEO integrations into a SaaS super-admin backend. Use whenever the user runs /super-seo or asks about SEO, GEO, AEO, AI search visibility, ranking on Google, being cited by ChatGPT or AI, sitemap/robots/schema/meta tags/OG, site speed for SEO, "audit SEO", "optimize page", "why isn't my site on Google", "how do I show up in ChatGPT", "integrate Search Console into the admin panel", or is building/launching any public page.
+description: SEO + GEO (AI search / generative engine optimization) for SaaS and online businesses, code-first and multi-agent. `/super-seo` runs a full audit with a team of specialist agents (code, technical, GEO, content, schema, performance, competitors, plus on-call analytics, e-commerce, local, authority, media, launch and integrations specialists) and then implements the fixes. Audits the codebase AND the running site (localhost production build, preview or live) — metadata, canonicals, sitemap, robots.txt, AI crawler access and WAF blocks, llms.txt, JSON-LD, SSR/CSR rendering with browser diff and screenshots, Core Web Vitals and Lighthouse, images, hreflang, SaaS pages (pricing, features, use cases, vs/alternatives, integrations, docs, changelog), e-commerce and local SEO, content briefs and clusters, citability, AI visibility in ChatGPT/Perplexity/Gemini/AI Overviews/Claude/Copilot, free research, launch checklist, CI gate and drift detection. Free extensions: Google Search Console/GA4/PageSpeed/CrUX, Bing Webmaster, Yandex Webmaster, IndexNow, PostHog, Cloudflare, Matomo, Umami, Plausible, Lighthouse, headless browser, Shopify, YouTube. Also builds SEO integrations into a SaaS super-admin backend. Use whenever the user runs /super-seo or asks about SEO, GEO, AEO, AI search visibility, ranking on Google, being cited by ChatGPT or AI, sitemap/robots/schema/meta tags/OG, site speed for SEO, "audit SEO", "optimize page", "why isn't my site on Google", "how do I show up in ChatGPT", "integrate Search Console into the admin panel", or is building/launching any public page.
 ---
 
 # super-seo
@@ -21,7 +21,7 @@ When invoked as `/super-seo` (with or without arguments), follow `references/ful
 
 | Invocation | What happens |
 |---|---|
-| `/super-seo` | **Full audit + improvement**: prepare → baseline `audit.py` → 7 specialist agents in parallel → verified, prioritised report → apply safe fixes automatically, confirm content/business changes → re-audit and show before/after |
+| `/super-seo` | **Full audit + improvement**: prepare → baseline `audit.py` → 7 core specialist agents + matching on-call specialists in parallel → verified, prioritised report → apply safe fixes automatically, confirm content/business changes → re-audit and show before/after |
 | `/super-seo audit` | Same audit, no code changes |
 | `/super-seo fix` | Implement the latest report's backlog, then verify |
 | `/super-seo geo` | AI-search access, citability and AI-answer gaps |
@@ -33,8 +33,10 @@ When invoked as `/super-seo` (with or without arguments), follow `references/ful
 | `/super-seo plan` | 90-day roadmap for this business type (`strategy-plans.md`) built from the latest audit |
 | `/super-seo quick <url>` | Baseline `audit.py` only, summarised in chat |
 
-The specialist agents (`super-seo-code`, `-technical`, `-geo`, `-content`, `-schema`, `-performance`, `-competitors`,
-`-fixer`) are installed with the skill into the Claude Code agents folder. If they are missing, use general-purpose
+The specialist agents are installed with the skill into the Claude Code agents folder: the core team
+(`super-seo-code`, `-technical`, `-geo`, `-content`, `-schema`, `-performance`, `-competitors`, `-fixer`) and the on-call
+specialists (`super-seo-analytics`, `-ecommerce`, `-local`, `-authority`, `-media` when the site matches; `-launch` for
+`/super-seo launch`; `-integrations` for `/super-seo integrations`). `references/full-audit.md` says when each one runs. If they are missing, use general-purpose
 agents with the matching `agents/super-seo-*.md` instructions pasted into the prompt.
 
 ## Scripts (stdlib-only Python 3.10+, Windows/macOS/Linux)
@@ -59,7 +61,7 @@ without a leading slash (`--paths pricing docs`).
 | `programmatic_check.py` | Scaled/template page quality: unique-content ratio, boilerplate, near-duplicates, templated metadata | `programmatic_check.py --sitemap <url> --pattern /integrations/` |
 | `sitemap_gen.py` · `robots_gen.py` · `llms_gen.py` | Generate (and validate) sitemap, policy-verified robots.txt / `robots.ts`, llms.txt from crawl or sitemap | `robots_gen.py --domain x.com --training block` |
 | `text_clean.py` | Find/remove hidden Unicode (zero-width, bidi, tag chars) in content files; stock-phrase report | `text_clean.py content/ --check` |
-| `backlink_verify.py` | Check a list of backlinks still exists: status, rel, anchor, noindex/canonical caveats | `backlink_verify.py links.csv --target x.com` |
+| `backlink_verify.py` | Check a list of backlinks still exists: status, rel, anchor, noindex/canonical caveats | `backlink_verify.py --input links.csv --target x.com` |
 | `google_updates.py` | Live Google Search update timeline; correlate traffic changes in GSC exports with update windows | `google_updates.py correlate --gsc .seo/gsc` |
 | `entity_check.py` | Wikidata/Wikipedia entity lookup and consistency with the site's `sameAs` | `entity_check.py --name "Acme" --domain acme.com` |
 | `local_check.py` | NAP consistency, LocalBusiness schema completeness, tel links, map embeds, location-page scale | `local_check.py <url>` |
@@ -73,8 +75,9 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 |---|---|---|
 | `extensions/google` | Search Console (queries, pages, URL Inspection, sitemaps), GA4 organic + AI referrals, PageSpeed, CrUX + history, LCP subparts | OAuth desktop login, service account, or `PSI_API_KEY` |
 | `extensions/bing` | Bing Webmaster query/page stats, inbound link counts, crawl issues, URL submission | `BING_WEBMASTER_API_KEY` |
+| `extensions/yandex` | Yandex Webmaster SQI, indexed/excluded pages, popular queries, diagnostics, sitemaps, recrawl | `YANDEX_WEBMASTER_TOKEN` |
 | `extensions/indexnow` | Key generation, key verification, change submission | `INDEXNOW_KEY` (keygen needs nothing) |
-| `extensions/posthog` · `matomo` · `umami` | Organic and AI-referral traffic, landing pages | each tool's API key (PostHog also via its MCP) |
+| `extensions/posthog` · `matomo` · `umami` · `plausible` | Organic and AI-referral traffic, landing pages | each tool's API key (PostHog also via its MCP) |
 | `extensions/cloudflare` | Bot and AI-crawler traffic and blocks, managed robots detection | `CLOUDFLARE_API_TOKEN` (or the Cloudflare MCP) |
 | `extensions/lighthouse` | Lighthouse (incl. agentic browsing) on any URL incl. localhost, site-wide runs | `npx` |
 | `extensions/browser` | Raw vs rendered HTML diff, desktop/mobile screenshots, agent-UX and mobile checks | an installed Chrome/Edge/Chromium |
@@ -134,7 +137,7 @@ Run `scripts/extensions.py --json` first. Active ones are used automatically by 
 1. Access first: `ai_access.py <live url>` (+ cloudflare extension if active); fix blocks.
 2. Tracker: `.seo/ai-visibility/tracker.json` (`ai-visibility.md` §1) with verified competitors and neutral prompts.
 3. Collect real answers (`ai_visibility.py checklist`) and/or simulated WebSearch-grounded answers marked `simulated`.
-   Score + trend. Turn gaps into 5–8 actions with evidence. Traffic outcome: AI referrals from GA4/PostHog/Matomo/Umami.
+   Score + trend. Turn gaps into 5–8 actions with evidence. Traffic outcome: AI referrals from GA4/PostHog/Matomo/Umami/Plausible.
 
 **E. Research** → `research-free.md` + `content-briefs.md`. Use `.seo/gsc/` exports (or the google extension) and run
 `gsc_report.py` first — striking-distance queries are the fastest wins. Log verdicts in `.seo/research-log.md`.

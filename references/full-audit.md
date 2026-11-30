@@ -4,16 +4,26 @@ The orchestrator (the main Claude session running this skill) coordinates a team
 the skill (`super-seo-*` in the Claude Code agents folder), merges their findings, then implements the fixes.
 
 ## Team
-| Agent | Owns | Main tools |
-|---|---|---|
-| `super-seo-code` | Codebase SEO plumbing, drafted code fixes | project_scan, source reading |
-| `super-seo-technical` | Crawl & index health, redirects, sitemap, hreflang, drift | crawl_audit, hreflang_check, drift, google `inspect` |
-| `super-seo-geo` | AI crawler access, WAF, llms.txt, citability, entity/sources, AI-answer gaps | ai_access, content_check, ai_visibility, WebSearch |
-| `super-seo-content` | Page inventory, on-page quality, metadata rewrites, internal links | crawl JSON, content_check, saas-pages spec |
-| `super-seo-schema` | JSON-LD validation and ready-to-paste markup | crawl JSON, source, schema templates |
-| `super-seo-performance` | CWV field/lab, Lighthouse, rendering diff, screenshots, images, agent-UX | google/lighthouse/browser extensions, image_audit |
-| `super-seo-competitors` | Competitors, SERP clusters, page opportunities, prospects | gsc_report, WebSearch |
-| `super-seo-fixer` | Implements approved fixes (one instance per non-overlapping file set) | Edit, build/lint, project_scan |
+Seven **core** agents run in every full audit; five **on-call** agents join when their trigger matches; `launch` and
+`integrations` run from their own commands; `fixer` runs in the improvement phase.
+
+| Agent | When | Owns | Main tools |
+|---|---|---|---|
+| `super-seo-code` | Every full audit | Codebase SEO plumbing, drafted code fixes | project_scan, source reading |
+| `super-seo-technical` | Every full audit | Crawl & index health, redirects, sitemap, hreflang, drift between releases | crawl_audit, hreflang_check, drift, transport_check, google `inspect` |
+| `super-seo-geo` | Every full audit | AI crawler access, WAF, llms.txt, citability, sources AI answers use, AI-answer gaps | ai_access, content_check, ai_visibility, WebSearch |
+| `super-seo-content` | Every full audit | Page inventory, on-page quality, metadata rewrites, internal links | crawl JSON, content_check, saas-pages spec |
+| `super-seo-schema` | Every full audit | JSON-LD validation and ready-to-paste markup | crawl JSON, source, schema templates |
+| `super-seo-performance` | Every full audit (needs a URL) | CWV field/lab, Lighthouse, rendering diff, screenshots, content images, agent-UX | google/lighthouse/browser extensions, image_audit |
+| `super-seo-competitors` | Every full audit | Competitors, SERP clusters, page opportunities, link/mention prospect lists | gsc_report, WebSearch |
+| `super-seo-analytics` | On call: an analytics extension is active, GSC exports exist, or the user reports a traffic drop | Organic and AI-referral traffic, landing pages, brand split, drop diagnosis | google `gsc`/`ga4`, posthog/matomo/umami/plausible, gsc_report, google_updates |
+| `super-seo-ecommerce` | On call: a store is detected (commerce code/routes, Product schema in the crawl, Shopify) | Product/category pages, Product/Offer schema, merchant listings, facets, stock handling | crawl JSON, image_audit, shopify extension, ecommerce.md |
+| `super-seo-local` | On call: a local business is detected (customer-facing address, LocalBusiness schema, location pages, service areas) | GBP, NAP, citations, reviews, LocalBusiness schema, location pages | local_check, programmatic_check, WebSearch, local-seo.md |
+| `super-seo-authority` | On call: a public domain exists | Backlinks, unlinked mentions, digital PR, domain history, off-site entity | backlink_verify, bing `links`, entity_check, domain_history, WebSearch |
+| `super-seo-media` | On call: a public URL exists (OG checks) or a YouTube channel is in the project context | OG/social card images, video and YouTube presence | crawl JSON, curl, youtube extension, og-images.md |
+| `super-seo-launch` | `/super-seo launch` | Pre-launch gate, launch-day setup, post-launch baseline and monitoring | audit, project_scan, robots_rfc, transport_check, ai_access, indexnow/google/bing extensions |
+| `super-seo-integrations` | `/super-seo integrations` | Design + drafted code and file plan for super-admin SEO integrations (no edits) | admin-integrations.md, templates/integrations, project_scan |
+| `super-seo-fixer` | Fix phase | Implements approved fixes (one instance per non-overlapping file set) | Edit, build/lint, project_scan |
 
 If the agents are not installed (e.g. the skill was copied without `agents/`), run the same specialist instructions with
 general-purpose agents by pasting the matching `agents/super-seo-*.md` body into each prompt.
@@ -30,9 +40,13 @@ general-purpose agents by pasting the matching `agents/super-seo-*.md` body into
    paths; every agent reuses them instead of re-crawling.
 
 ## Phase 1 — Specialists in parallel
-Spawn these in **one message** so they run concurrently (skip ones that clearly don't apply, e.g. performance when
-there is no URL): `super-seo-code`, `super-seo-technical`, `super-seo-geo`, `super-seo-content`, `super-seo-schema`,
-`super-seo-performance`, `super-seo-competitors`.
+Spawn the 7 core agents **plus every on-call agent whose trigger matches** (see the When column) in **one message**
+so they all run concurrently: `super-seo-code`, `super-seo-technical`, `super-seo-geo`, `super-seo-content`,
+`super-seo-schema`, `super-seo-performance`, `super-seo-competitors`, and as applicable `super-seo-analytics`,
+`super-seo-ecommerce`, `super-seo-local`, `super-seo-authority`, `super-seo-media`. Decide the on-call set from
+Phase 0 evidence (active extensions, `<SEO_DIR>/gsc/` exports, project scan, baseline crawl schema types, project.md).
+Skip agents that clearly don't apply (performance when there is no URL; authority and media with no public domain;
+local for an online-only business; ecommerce when nothing is sold) and say in the report which were skipped and why.
 Prompt template for each:
 ```
 SKILL_DIR: <abs path>      PROJECT: <abs path>      SEO_DIR: <abs path>/.seo
@@ -82,7 +96,7 @@ change sets can be done directly by the orchestrator.
 | `/super-seo fix` | Phase 3–4 using the latest report's backlog |
 | `/super-seo geo` | Phase 0 + `super-seo-geo` (+ `super-seo-content` for citability fixes) |
 | `/super-seo page <path or url>` | Workflow C for one page |
-| `/super-seo launch` | Launch gate (launch-monitoring.md) |
-| `/super-seo integrations` | Workflow H (admin integrations) |
+| `/super-seo launch` | Phase 0 + `super-seo-launch` (launch-monitoring.md); critical gate failures go to `super-seo-fixer` |
+| `/super-seo integrations` | Workflow H: `super-seo-integrations` (design + file plan), then `super-seo-fixer` per file set after approval |
 | `/super-seo extensions` | Show extension status and setup steps |
 | `/super-seo quick <url>` | Baseline `audit.py` only, summarised in chat |

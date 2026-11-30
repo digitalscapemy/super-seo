@@ -1,0 +1,19 @@
+{
+  "name": "yandex",
+  "title": "Yandex Webmaster",
+  "description": "Yandex host summary (SQI, searchable/excluded pages), popular queries, site diagnostics, sitemaps, recrawl quota and recrawl queue.",
+  "requires": {
+    "env_any": ["YANDEX_WEBMASTER_TOKEN"],
+    "binary_any": [],
+    "mcp_prefix": ""
+  },
+  "setup": "Create an app at oauth.yandex.com with Yandex.Webmaster permissions, get an OAuth token for it, then set YANDEX_WEBMASTER_TOKEN.",
+  "commands": [
+    "python extensions/yandex/yandex.py hosts",
+    "python extensions/yandex/yandex.py summary --site https://example.com/",
+    "python extensions/yandex/yandex.py queries --site https://example.com/ --days 28",
+    "python extensions/yandex/yandex.py diagnostics --site https://example.com/",
+    "python extensions/yandex/yandex.py sitemaps --site https://example.com/",
+    "python extensions/yandex/yandex.py recrawl --site https://example.com/ --file urls.txt --dry-run"
+  ]
+}

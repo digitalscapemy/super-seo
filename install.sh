@@ -55,11 +55,11 @@ fi
 
 PY=""
 for cand in python3 python; do
-  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>/dev/null; then
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
     PY="$cand"; break
   fi
 done
-[ -n "$PY" ] || { echo "python3 is required for --$ACTION-hook" >&2; exit 1; }
+[ -n "$PY" ] || { echo "Python 3.10+ (python3) is required for --$ACTION-hook" >&2; exit 1; }
 
 HOOK_FILE="$DEST/hooks/validate_jsonld.py"
 if [ "$ACTION" = "enable" ] && [ ! -f "$HOOK_FILE" ]; then

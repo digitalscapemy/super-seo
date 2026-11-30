@@ -46,6 +46,13 @@ if (Test-Path $agentsSrc) {
 # ---------------------------------------------------------------- hook registration
 if (-not ($EnableHook -or $DisableHook)) { exit 0 }
 
+if ($EnableHook) {
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if ($null -eq $py) { throw "Python 3.10+ is required for -EnableHook (python was not found on PATH)." }
+    & python -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+    if ($LASTEXITCODE -ne 0) { throw "Python 3.10+ is required for -EnableHook (found: $(& python --version 2>&1))." }
+}
+
 $hookPath = (Join-Path $dest "hooks\validate_jsonld.py") -replace '\\', '/'
 $hookCommand = "python `"$hookPath`""
 $matcher = "Edit|Write|MultiEdit"

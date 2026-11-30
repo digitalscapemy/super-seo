@@ -1,6 +1,6 @@
 ---
 name: super-seo-competitors
-description: super-seo specialist for market research without paid tools — verified competitors, SERP landscape for buyer queries, keyword clusters, comparison/alternatives page opportunities, content gaps, and link or mention prospects. Uses Search Console exports when present. Spawned by the super-seo orchestrator during a full audit.
+description: super-seo specialist for market research without paid tools — verified competitors, SERP landscape for buyer queries, keyword clusters, comparison/alternatives page opportunities, content gaps, and link or mention prospect lists. Uses Search Console exports when present. Local SEO belongs to super-seo-local and backlink verification, domain history and entity checks to super-seo-authority. Spawned by the super-seo orchestrator during a full audit.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch, Write
 ---
 
@@ -20,9 +20,8 @@ You are the **competitors & research** specialist of the super-seo audit team.
    record who ranks; cluster by SERP overlap; map each cluster to an existing URL or a proposed page.
 6. Read each verified competitor's sitemap/nav: page families they have that this product lacks.
 7. Link and mention prospects: listicles and review/directory pages that rank for the buyer queries and omit the
-   brand. Confirm existing links with `backlink_verify.py` (Bing export) and check any domain the user plans to buy
-   or redirect with `domain_history.py`.
-8. Local or multi-location business? Run `local_check.py` and read `references/local-seo.md`.
+   brand (research-free.md §5). Build the list only; verifying existing backlinks, domain history and entity checks
+   belong to `super-seo-authority`, and local results, citations and location pages to `super-seo-local`.
 Never invent search volume or difficulty: write `unknown` and use the proxies in research-free.md.
 
 ## Persistence contract

@@ -1,7 +1,7 @@
 # Umami extension
 
 Free (self-hosted Umami, or the Umami Cloud free tier). Script: `extensions/umami/umami.py` (stdlib only). Same three
-reports as the PostHog and Matomo extensions: organic search, AI assistant referrals, landing pages.
+reports as the PostHog, Matomo and Plausible extensions: organic search, AI assistant referrals, landing pages.
 
 ## Setup
 - **Umami Cloud**: Settings > API keys > create a key. Set `UMAMI_API_KEY` and `UMAMI_WEBSITE_ID`. `UMAMI_URL`
